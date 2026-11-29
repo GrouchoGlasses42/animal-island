@@ -54,6 +54,19 @@ NNW_FILL_CALL = 0x0201EC68                                          # the fill t
 NNW_GRID_TILE = 0x02029424
 NNW_GRID_OLD = bytes.fromhex("00b000b0" * 3 + "bbbbbbbb") * 2
 NNW_GRID_NEW = bytes.fromhex("000000b0" * 7 + "bbbbbbbb")
+# the cross in the real-size preview (BG2, 32x32 at map tiles 2-5): its 2-pixel lines sat at pixels 14-15, one
+# pixel off the middle. Centred = pixels 15-16, across a tile edge: tiles 9/10/11 (only used by the cross) are
+# redrawn and five tiles that no editor screen uses (106-110) take the other halves.
+NNW_CHARS = 0x02029384                 # the char block (tile 0) in the editor loader
+def _tile(rows): return bytes((int(r[x + 1], 16) << 4) | int(r[x], 16) for r in rows for x in range(0, 8, 2))
+_V7, _V0, _H = "0000000b", "b0000000", "bbbbbbbb"
+NNW_CROSS_OLD = {9: _tile(["000000bb"] * 8), 10: _tile(["00000000"] * 6 + [_H] * 2),
+                 11: _tile(["000000bb"] * 6 + [_H] * 2)}
+NNW_CROSS_TILES = {9: _tile([_V7] * 8), 10: _tile(["00000000"] * 7 + [_H]), 11: _tile([_V7] * 7 + [_H]),
+                   106: _tile([_V0] * 8), 107: _tile([_H] + ["00000000"] * 7), 108: _tile([_V0] * 7 + [_H]),
+                   109: _tile([_H] + [_V7] * 7), 110: _tile([_H] + [_V0] * 7)}
+NNW_CROSS_MAP_OLD = [[0, 9, 0, 0], [10, 11, 10, 10], [0, 9, 0, 0], [0, 9, 0, 0]]   # map rows 2-5, columns 2-5
+NNW_CROSS_MAP = [[0, 9, 106, 0], [10, 11, 108, 10], [107, 109, 110, 107], [0, 9, 106, 0]]
 NNW_SLEEP_AT, NNW_SLEEP_SIG = 0x0201A110, "694630880880" # its main loop's Sleep Mode block -> back to the island
 # its first two messages (0xCD = new line), rewritten in place for the flag
 NNW_MSGS = [(0x02026520, b"Do not turn the power off.", 0x70,
@@ -693,6 +706,19 @@ def build(ldr_mb, prg_mb, island, inventory=(), day_minutes=3, bury=(), golden_p
     o = NNW_GRID_TILE - EWRAM_CODE
     assert nnw_ldr[o:o + 32] == NNW_GRID_OLD, "editor grid tile not found"
     nnw_ldr[o:o + 32] = NNW_GRID_NEW
+    o = NNW_CHARS - EWRAM_CODE
+    for t, d in NNW_CROSS_OLD.items():
+        assert nnw_ldr[o + 32 * t:o + 32 * t + 32] == d, "editor preview cross tile %d?" % t
+    for t, d in NNW_CROSS_TILES.items():
+        nnw_ldr[o + 32 * t:o + 32 * t + 32] = d
+    row3 = struct.pack("<4H", *NNW_CROSS_MAP_OLD[1])           # both copies of the editor's BG2 map
+    maps = [i - (3 * 32 + 2) * 2 for i in range(len(nnw_ldr)) if nnw_ldr.startswith(row3, i)]
+    assert len(maps) == 2, "editor preview map?"
+    for m in maps:
+        for r in range(4):
+            a = m + ((2 + r) * 32 + 2) * 2
+            assert struct.unpack_from("<4H", nnw_ldr, a) == tuple(NNW_CROSS_MAP_OLD[r]), "editor preview map row?"
+            struct.pack_into("<4H", nnw_ldr, a, *NNW_CROSS_MAP[r])
     o = NNW_DONE_AT - EWRAM_CODE
     assert nnw_prg[o:o + 8] == bytes.fromhex(NNW_DONE_SIG), "editor save point not found"
     thumb_long_jump(nnw_prg, EWRAM_CODE, NNW_DONE_AT, syms["nnw_done"], 0)

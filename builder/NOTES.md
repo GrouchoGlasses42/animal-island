@@ -210,6 +210,10 @@ to 0x02018000). Loader: state var 0x0300086E, state0 0x02018D68, real dispatcher
   block at 0x02029424, DMA'd to VRAM at boot) keeps only its lines at 7 (one cell per tile). `prepare_editor`
   squares up the loaded flag (top-left pixel of each block). Editor input: L = tools, R = colours, cursor = free hand
   at 0x030036B0/B4, canvas pixel index at +0x2C. Test: out/f16_test.py.
+- Preview cross (BG2 tiles 9/10/11 over the real-size 32x32 preview at map tiles 2-5): its 2-pixel lines were at
+  pixels 14-15, one off the middle. Now at 15-16: tiles 9/10/11 (used only by the cross) are redrawn and tiles
+  106-110 (no editor map or screen uses them) hold the halves across the tile edges; both copies of the BG2 map in
+  the loader (0x0201D384, 0x0201DB84) are patched. The cross is drawn over the design, as in the original.
 - Drawing: the GBA island never draws the design. `flag_frame` (tick) takes the top-left pixel of each 2x2 block into OBJ tile 0x388,
   a white 0x1111 tile at 0x38A backs it (index 0 = transparent), palettes 12 (design) / 10 (backing) are written to
   both OBJ palette RAM and the game's copy at 0x02000200, and the cloth sprites (tiles 790/791) are swapped for
