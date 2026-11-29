@@ -32,9 +32,9 @@ self.zstdDecompress = (data) => fzstd.decompress(data);
 
 // --- Python ---
 async function boot() {
-  status("Loading Python…");
+  status("Python starts…");
   const py = await loadPyodide({ indexURL: PYODIDE });
-  status("Loading the builder…");
+  status("The builder loads…");
   const files = await (await fetch("manifest.json")).json();
   for (const path of files) {
     const data = new Uint8Array(await (await fetch(path)).arrayBuffer());
@@ -47,7 +47,7 @@ async function boot() {
 }
 const ready = boot().then(
   (glue) => { postMessage({ type: "ready" }); return glue; },
-  (e) => { postMessage({ type: "error", message: "Couldn't start the builder: " + e }); throw e; });
+  (e) => { postMessage({ type: "error", message: "The builder did not start: " + e }); throw e; });
 
 onmessage = async ({ data: msg }) => {
   let glue;
@@ -57,7 +57,7 @@ onmessage = async ({ data: msg }) => {
     if (msg.type === "inspect") {
       postMessage({ type: "inspect", result: JSON.parse(glue.inspect(size)) });
     } else if (msg.type === "build") {
-      status("Building your ROM…");
+      status("The builder makes your ROM…");
       const t0 = performance.now();
       const [romProxy, info] = glue.build(size, JSON.stringify(msg.options)).toJs();
       const rom = romProxy instanceof Uint8Array ? romProxy : new Uint8Array(romProxy);

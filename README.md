@@ -1,100 +1,113 @@
 # Animal Island, standalone
 
-Animal Crossing on the GameCube (2001–2004) hides a Game Boy Advance minigame, **Animal Island**:
-link a GBA, take your islander home in your pocket, and play on their tropical island. It only runs while the
-GameCube is sending it over the link cable.
+Animal Crossing for the Nintendo GameCube (2001–2004) contains a Game Boy Advance minigame, **Animal Island**.
+You connect a GBA to the GameCube with a link cable. Then your islander goes to a tropical island on the GBA.
+The minigame operates only while the GameCube sends it through the link cable.
 
-This project turns your own Animal Crossing disc into a **standalone GBA ROM** of the island minigame. It plays in
-GBA emulators and on flash carts, with no GameCube needed. It also fills in what the minigame was
-missing on its own: picking an island, a bag of tools, a collection to complete, saving, and a flag you draw yourself.
+This project makes a **standalone GBA ROM** of the minigame from your Animal Crossing disc. The ROM operates in GBA
+emulators and on flash carts. A GameCube is not necessary. The ROM also adds functions that the minigame did not
+have: island selection, a bag of tools, a collection, saves, and a flag that you draw.
 
-**▶ Build yours: https://grouchoglasses42.github.io/animal-island/**
+**▶ Make your ROM: https://grouchoglasses42.github.io/animal-island/**
 
-Everything runs in your browser: your disc never leaves your computer, and no game data is hosted here.
+The builder operates in your browser. Your disc stays on your computer. This site does not contain game data.
 
 | | |
 |---|---|
 | ![Title screen](web/screenshots/title.png) | ![Island selection](web/screenshots/setup.png) |
-| **Like a real cartridge.** It boots straight to the title screen: no GameCube, no link cable, no “Transmitting…” box. | **Pick your island.** Choose one of 16 island layouts and one of 18 islanders when you start a new game. |
+| **Like a real cartridge.** The ROM starts at the title screen. It does not use a GameCube, a link cable or the “Transmitting…” box. | **Select your island.** When you start a new game, select one of 16 island layouts and one of 18 islanders. |
 | ![The bag](web/screenshots/bag.png) | ![Burying](web/screenshots/bury.png) |
-| **A bag of tools and fruit.** Press B to hand your islander tools and fruit. Golden tools unlock once with Bells. | **Bury things.** Plant fruit trees, or bury spare finds for your islander to dig up. |
+| **A bag of tools and fruit.** Press B to give tools and fruit to your islander. You buy each golden tool one time with Bells. | **Bury items.** Plant fruit trees, or bury spare finds. Your islander can find them again. |
 | ![Collection](web/screenshots/collection.png) | ![Flag editor](web/screenshots/editor.png) |
-| **Your collection.** Press A on your house: 17 special finds to complete, spares to sell for Bells. | **Draw your flag.** The Able Sisters’ pattern editor, loaded from your disc, with a 16×16 grid that matches the flag. |
+| **Your collection.** Press A on your house. Find all 17 special items to complete the collection. Sell spare items for Bells. | **Draw your flag.** The ROM uses the pattern editor of the Able Sisters from your disc. The grid is 16×16, the same size as the flag. |
 | ![Your flag on the island](web/screenshots/flag.png) | ![Saving](web/screenshots/save.png) |
-| **Your flag flies on the island.** The design is saved with your island; edit it again any time. | **Save when you like.** START saves and returns to the title screen. |
+| **Your flag is on the island.** The ROM saves the design with your island. You can change the design at any time. | **Save at any time.** Press START to save and go back to the title screen. |
 
-## What's different from the original
+## Differences from the original
 
-The ROM is built from the minigame on your disc, with these changes:
+The builder makes the ROM from the minigame on your disc. It makes these changes:
 
 - **Standalone**
-  - It boots like a cartridge, with no GameCube transfer and no “Transmitting…” box.
-  - The GameCube leftovers are gone: Sleep Mode, Trade Islands and autosave.
+  - The ROM starts like a cartridge. There is no GameCube transfer and no “Transmitting…” box.
+  - The functions that operate only with a GameCube are removed: Sleep Mode, Trade Islands and autosave.
 - **New game**
-  - You choose the island layout and your islander on the GBA itself.
-  - Hold L+R on the title screen to delete your save.
+  - You select the island layout and your islander on the GBA.
+  - To delete your save, hold L+R on the title screen and press A.
 - **The bag (B)**
-  - It holds tools (net, rod, shovel, axe), their golden versions and fruit. You give them to your islander, or
-    drop them on the ground.
-  - Golden tools are bought once with Bells.
-  - The Bury tab plants fruit trees and buries spare finds.
-  - While holding something, B puts it back, including tools your islander left lying around.
+  - The bag contains tools (net, fishing rod, shovel, axe), their golden versions and fruit.
+  - Give these items to your islander, or put them on the ground.
+  - You buy each golden tool one time with Bells.
+  - On the Bury tab, you plant fruit trees and bury spare finds.
+  - When you hold an item, press B to put it back in the bag. You can also put back the tools that your
+    islander left on the ground.
 - **Collection and Bells**
   - Press A on your house to see your collection.
-  - Everything your islander catches or digs up goes into it: 17 special finds to complete.
-  - Spares can be sold for Bells, and Bell bags on the ground are collected with A.
+  - All the items that your islander catches or finds go into the collection. Find all 17 special items to
+    complete it.
+  - You can sell spare items for Bells. Press A on a bag of Bells on the ground to collect it.
 - **Time**
-  - Trees grow day by day, at one day every few minutes of play (you can set the pace).
-- **Saving**
-  - The game saves to SRAM when you press START, then returns to the title.
+  - Trees grow each day. One day is a few minutes of play. You can set this time.
+- **Saves**
+  - Press START to save to SRAM. The game then goes back to the title screen.
 - **Your flag**
-  - Press A on the flag to open the Able Sisters' pattern editor, which is also on the disc.
-  - Your 16×16 design flies on the island, and you can edit it again any time.
+  - Press A on the flag to open the pattern editor of the Able Sisters. This editor is also on the disc.
+  - Your 16×16 design is on the island flag. You can change it at any time.
 
-## Supported discs
+## Discs that you can use
 
-Animal Crossing, **European release (GAFP01)**, in English. Any of these formats works:
+You can use the European release of Animal Crossing (**GAFP01**), in English, in one of these formats:
 
-- `.rvz`, uncompressed or zstd (Dolphin's default)
+- `.rvz`, uncompressed or zstd (the default format of Dolphin)
 - `.iso` / `.gcm`
 - `.ciso`
 
-The North American release (GAFE01) isn't supported yet. Its GBA programs are a slightly different build, and
-every patch is tied to exact addresses in the European one.
+At this time, you cannot use the North American release (GAFE01). Its GBA programs are a different build, and
+each patch uses the exact addresses of the European build.
 
-## Building from the command line
+## Make the ROM from the command line
 
-The builder is plain Python 3 (standard library only):
+The builder uses only Python 3 and its standard library. To make a ROM, type these commands:
 
     cd builder
     python3 make_rom.py "Animal Crossing (Europe).rvz" "Animal Island.gba" --seed 7
 
-Run `python3 make_rom.py -h` for the options: prices, starting Bells, day length, bag contents, grass pattern (`--grass 0|1|2`: triangles, squares, circles) and seed (it only picks which island the setup screen suggests first).
-Reading a zstd RVZ needs the `zstd` command.
+To see all the options, type `python3 make_rom.py -h`. The options set these values:
 
-The mod (`builder/mod/*.c`, compiled to `mod.bin`) and the assembly hooks (cached in `builder/prebuilt/hooks.json`)
-ship prebuilt. To change them you need the `arm-none-eabi` toolchain; the builder then recompiles automatically.
-After changing the builder, `python3 make_web.py <disc>` refreshes the web page's copy. See `web/README.md`.
+- the prices
+- the Bells at the start
+- the length of a day
+- the items in the bag
+- the grass pattern (`--grass 0|1|2`: triangles, squares, circles)
+- the seed (it sets only the island that the setup screen shows first)
 
-## How it works
+To read a zstd RVZ file, install the `zstd` command.
 
-1. The builder reads the disc image and finds the minigame inside `foresta.rel`. The minigame is two LZ77-packed
-   GBA programs: a loader and the island program. The pattern editor is packed the same way.
-2. It unpacks the programs and patches them:
-   - the loader's “wait for the GameCube” step jumps straight into the island program;
-   - an island is generated from the disc's own data (layouts, islanders, items) and written where the GameCube
-     would have sent it.
-3. A mod written in C adds the bag, the collection, saving, tree growth, the island setup screen and the flag.
-   It hooks into the island program's main loop, input and VBlank handler.
-4. `builder/NOTES.md` has the full reverse-engineering notes: addresses, data formats and the reasons behind each
+The mod (`builder/mod/*.c`, compiled into `mod.bin`) and the assembly hooks (`builder/prebuilt/hooks.json`) are
+prebuilt. To change them, you must have the `arm-none-eabi` toolchain. When you change their source, the builder
+compiles them again automatically.
+
+After you change the builder, type `python3 make_web.py <disc>`. This command updates the copy of the builder in
+the web page. For more data, refer to `web/README.md`.
+
+## How the builder operates
+
+1. The builder reads the disc image and finds the minigame in `foresta.rel`. The minigame is two GBA programs,
+   packed with LZ77: a loader and the island program. The pattern editor is packed in the same way.
+2. The builder unpacks the programs and changes them:
+   - The loader does not wait for the GameCube. It starts the island program immediately.
+   - The builder makes an island from the data on the disc (layouts, islanders, items). It writes the island at
+     the location where the GameCube put it.
+3. A mod in C adds the bag, the collection, saves, tree growth, the island setup screen and the flag. The mod
+   connects to the main loop, the input and the VBlank handler of the island program.
+4. `builder/NOTES.md` contains all the reverse-engineering notes: addresses, data formats and the reason for each
    patch.
 
-The web page runs the same Python in the browser with [Pyodide](https://pyodide.org), so the page and the command
-line produce byte-identical ROMs.
+The web page runs the same Python code in the browser with [Pyodide](https://pyodide.org). Thus the web page and
+the command line make the same ROM, byte for byte.
 
 ## Project layout
 
-- `web/`: the web page (static: `index.html`, a worker running Pyodide, the packaged builder in `web/py/`)
+- `web/`: the web page. It is static: `index.html`, a worker that runs Pyodide, and the builder package in `web/py/`.
 - `builder/`: the ROM builder
   - `make_rom.py`: the entry point
   - `build_rom.py`: patches and hooks
@@ -102,20 +115,19 @@ line produce byte-identical ROMs.
   - `rvz.py`: disc images
   - `mod/`: the C mod
   - `NOTES.md`: development notes
-- `builder/headless/mgbah.c`: the small headless mGBA driver used for automated testing (it builds against
-  libmgba)
+- `builder/headless/mgbah.c`: a small headless mGBA driver for automatic tests. You build it with libmgba.
 
 ## Credits
 
 - [Pyodide](https://pyodide.org) runs Python in the browser.
 - [fzstd](https://github.com/101arrowz/fzstd) decompresses zstd RVZ images in the browser.
-- [mGBA](https://mgba.io) was used for testing.
+- We used [mGBA](https://mgba.io) for the tests.
 
-Dolphin's documentation of the RVZ format made reading disc images possible.
+The RVZ documentation of Dolphin made it possible to read disc images.
 
 ## Disclaimer
 
-This is an unofficial fan project, not affiliated with or endorsed by Nintendo. The repository contains no game
-code or data, apart from the short byte patterns and message snippets the builder uses to find its patch sites.
-The ROM is assembled on your computer from the disc you provide. Please only use discs you own.
-Animal Crossing is a trademark of Nintendo. The screenshots show the resulting game for illustration.
+This is an unofficial fan project. Nintendo did not make or approve it. The repository does not contain game code
+or game data. It contains only short byte patterns and message parts that the builder uses to find its patch
+locations. Your computer makes the ROM from the disc that you give. Use only discs that you own.
+Animal Crossing is a trademark of Nintendo. The screenshots show examples of the result.

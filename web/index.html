@@ -93,8 +93,8 @@
 <main>
   <header>
     <h1>Animal Island</h1>
-    <p>Turn your own Animal Crossing GameCube disc into a standalone Game Boy Advance version of the island
-       minigame — no GameCube or link cable needed. Everything happens in your browser; your disc never leaves
+    <p>Make a standalone Game Boy Advance version of the island minigame from your Animal Crossing GameCube disc.
+       A GameCube and a link cable are not necessary. The builder operates in your browser, and your disc stays on
        your computer.</p>
   </header>
 
@@ -102,8 +102,8 @@
     <h2 id="h-disc"><span class="step">1</span>Your disc</h2>
     <label class="drop" id="drop" tabindex="0">
       <input type="file" id="file" accept=".rvz,.iso,.gcm,.ciso">
-      <strong>Choose your disc image</strong>
-      <span class="hint">or drop it here — .rvz, .iso, .gcm or .ciso of Animal Crossing (Europe)</span>
+      <strong>Select your disc image</strong>
+      <span class="hint">Or drop it here. Use an .rvz, .iso, .gcm or .ciso file of Animal Crossing (Europe).</span>
     </label>
     <div class="disc-state" id="disc-state" aria-live="polite"></div>
   </section>
@@ -115,23 +115,23 @@
       <label><input type="radio" name="grass" value="1"><img src="screenshots/grass1.png" width="96" height="60" alt=""><b>Squares</b></label>
       <label><input type="radio" name="grass" value="2"><img src="screenshots/grass2.png" width="96" height="60" alt=""><b>Circles</b></label>
     </div>
-    <p class="hint">The pattern in your island's grass, as every town has in the GameCube game.</p>
+    <p class="hint">This is the pattern of the grass on your island. Each town in the GameCube game has one of these patterns.</p>
   </section>
 
   <section class="card" aria-labelledby="h-balance">
-    <h2 id="h-balance"><span class="step">3</span>Pace</h2>
-    <div class="presets" role="radiogroup" aria-label="Pace">
-      <label><input type="radio" name="preset" value="relaxed"><b>Relaxed</b><small>Plenty of Bells, cheap golden tools, trees grow fast.</small></label>
-      <label><input type="radio" name="preset" value="standard" checked><b>Standard</b><small>The balance we playtested: golden tools take about an hour each.</small></label>
-      <label><input type="radio" name="preset" value="slow"><b>Slow</b><small>Bells are scarce and golden tools are a long-term goal.</small></label>
+    <h2 id="h-balance"><span class="step">3</span>Progress</h2>
+    <div class="presets" role="radiogroup" aria-label="Progress">
+      <label><input type="radio" name="preset" value="relaxed"><b>Fast</b><small>You get many Bells. Golden tools have a low price. Trees grow quickly.</small></label>
+      <label><input type="radio" name="preset" value="standard" checked><b>Standard</b><small>The balance from our tests. Each golden tool is approximately one hour of play.</small></label>
+      <label><input type="radio" name="preset" value="slow"><b>Slow</b><small>You get few Bells. Each golden tool is many hours of play.</small></label>
     </div>
     <details>
-      <summary>Fine-tune</summary>
+      <summary>More settings</summary>
       <div class="grid">
-        <label class="field">Starting Bells <span>When you start a new game</span><input type="number" id="start_bells" min="0" max="999999" step="100"></label>
-        <label class="field">Golden tool price <span>Each, paid once</span><input type="number" id="golden_price" min="0" max="999999" step="500"></label>
-        <label class="field">Fruit price <span>Each fruit taken from the bag</span><input type="number" id="fruit_price" min="0" max="99999" step="50"></label>
-        <label class="field">Minutes per day <span>Real minutes for one day of tree growth</span><input type="number" id="day_minutes" min="0.5" max="60" step="0.5"></label>
+        <label class="field">Bells at the start <span>When you start a new game</span><input type="number" id="start_bells" min="0" max="999999" step="100"></label>
+        <label class="field">Golden tool price <span>For each tool. You pay one time.</span><input type="number" id="golden_price" min="0" max="999999" step="500"></label>
+        <label class="field">Fruit price <span>For each fruit that you take from the bag</span><input type="number" id="fruit_price" min="0" max="99999" step="50"></label>
+        <label class="field">Minutes for each day <span>Minutes of real time for one day of tree growth</span><input type="number" id="day_minutes" min="0.5" max="60" step="0.5"></label>
       </div>
       <fieldset>
         <legend>In your bag</legend>
@@ -143,10 +143,10 @@
   <section class="card" aria-labelledby="h-build">
     <h2 id="h-build"><span class="step">4</span>Build</h2>
     <div class="build">
-      <button class="primary" id="build" disabled>Build ROM</button>
-      <div class="progress" id="progress" aria-live="polite"><span class="spinner"></span><span id="progress-text">Loading the builder…</span></div>
+      <button class="primary" id="build" disabled>Build the ROM</button>
+      <div class="progress" id="progress" aria-live="polite"><span class="spinner"></span><span id="progress-text">The builder loads…</span></div>
     </div>
-    <p class="hint">You choose the island layout and your islander on the Game Boy Advance when you start a new game.</p>
+    <p class="hint">When you start a new game, you select the island layout and your islander on the Game Boy Advance.</p>
     <div class="result" id="result" aria-live="polite">
       <a class="primary" id="download" download="Animal Island.gba">Download Animal Island.gba</a>
       <p class="hint" id="result-text"></p>
@@ -154,43 +154,43 @@
   </section>
 
   <section class="card" aria-labelledby="h-island">
-    <h2 id="h-island">What’s on the island</h2>
+    <h2 id="h-island">On the island</h2>
     <div class="gallery">
       <figure><img src="screenshots/title.png" width="480" height="320" alt="Like a real cartridge" loading="lazy">
-        <figcaption><b>Like a real cartridge.</b> No GameCube, no link cable, no “Transmitting…” box: it starts straight from the title screen.</figcaption></figure>
-      <figure><img src="screenshots/setup.png" width="480" height="320" alt="Pick your island" loading="lazy">
-        <figcaption><b>Pick your island.</b> Choose one of 16 island layouts and one of 18 islanders when you start a new game.</figcaption></figure>
+        <figcaption><b>Like a real cartridge.</b> The ROM starts at the title screen. It does not use a GameCube, a link cable or the “Transmitting…” box.</figcaption></figure>
+      <figure><img src="screenshots/setup.png" width="480" height="320" alt="Select your island" loading="lazy">
+        <figcaption><b>Select your island.</b> When you start a new game, select one of 16 island layouts and one of 18 islanders.</figcaption></figure>
       <figure><img src="screenshots/bag.png" width="480" height="320" alt="A bag of tools and fruit" loading="lazy">
-        <figcaption><b>A bag of tools and fruit.</b> Press B to hand your islander tools and fruit. Golden tools unlock once with the Bells you earn.</figcaption></figure>
-      <figure><img src="screenshots/bury.png" width="480" height="320" alt="Bury things" loading="lazy">
-        <figcaption><b>Bury things.</b> Plant fruit trees, or bury spare finds for your islander to dig up.</figcaption></figure>
+        <figcaption><b>A bag of tools and fruit.</b> Press B to give tools and fruit to your islander. You buy each golden tool one time with Bells.</figcaption></figure>
+      <figure><img src="screenshots/bury.png" width="480" height="320" alt="Bury items" loading="lazy">
+        <figcaption><b>Bury items.</b> Plant fruit trees, or bury spare finds. Your islander can find them again.</figcaption></figure>
       <figure><img src="screenshots/collection.png" width="480" height="320" alt="Your collection" loading="lazy">
-        <figcaption><b>Your collection.</b> Press A on your house: 17 special finds to complete, and spares to sell for Bells.</figcaption></figure>
+        <figcaption><b>Your collection.</b> Press A on your house. Find all 17 special items to complete the collection. Sell spare items for Bells.</figcaption></figure>
       <figure><img src="screenshots/editor.png" width="480" height="320" alt="Draw your flag" loading="lazy">
-        <figcaption><b>Draw your flag.</b> The Able Sisters’ pattern editor, loaded from your disc, with a 16×16 grid that matches the flag.</figcaption></figure>
-      <figure><img src="screenshots/flag.png" width="480" height="320" alt="Your flag flies on the island" loading="lazy">
-        <figcaption><b>Your flag flies on the island.</b> The design is saved with your island; edit it again any time.</figcaption></figure>
-      <figure><img src="screenshots/save.png" width="480" height="320" alt="Save when you like" loading="lazy">
-        <figcaption><b>Save when you like.</b> START saves and returns to the title screen; there’s no Sleep Mode or autosave.</figcaption></figure>
+        <figcaption><b>Draw your flag.</b> The ROM uses the pattern editor of the Able Sisters from your disc. The grid is 16×16, the same size as the flag.</figcaption></figure>
+      <figure><img src="screenshots/flag.png" width="480" height="320" alt="Your flag is on the island" loading="lazy">
+        <figcaption><b>Your flag is on the island.</b> The ROM saves the design with your island. You can change the design at any time.</figcaption></figure>
+      <figure><img src="screenshots/save.png" width="480" height="320" alt="Save at any time" loading="lazy">
+        <figcaption><b>Save at any time.</b> Press START to save and go back to the title screen. There is no Sleep Mode and no autosave.</figcaption></figure>
     </div>
   </section>
 
   <section class="card" aria-labelledby="h-play">
-    <h2 id="h-play">How to play</h2>
+    <h2 id="h-play">Controls</h2>
     <dl class="howto">
-      <dt><kbd>A</kbd></dt><dd>Pick things up, shake trees, talk to your islander, open doors.</dd>
-      <dt><kbd>B</kbd></dt><dd>Open your bag: give tools and fruit, or bury things. While holding something, put it back.</dd>
-      <dt>Your house</dt><dd>Press <kbd>A</kbd> on it to see your collection and sell spare finds.</dd>
-      <dt>The flag</dt><dd>Press <kbd>A</kbd> on it to draw your own island flag.</dd>
-      <dt><kbd>START</kbd></dt><dd>Save and return to the title screen.</dd>
-      <dt><kbd>L</kbd>+<kbd>R</kbd></dt><dd>Hold on the title screen while pressing <kbd>A</kbd> to delete your save.</dd>
+      <dt><kbd>A</kbd></dt><dd>Take items, shake trees, talk to your islander and open doors.</dd>
+      <dt><kbd>B</kbd></dt><dd>Open your bag. Give tools and fruit, or bury items. When you hold an item, press <kbd>B</kbd> to put it back.</dd>
+      <dt>Your house</dt><dd>Press <kbd>A</kbd> on your house to see your collection and to sell spare finds.</dd>
+      <dt>The flag</dt><dd>Press <kbd>A</kbd> on the flag to draw the flag of your island.</dd>
+      <dt><kbd>START</kbd></dt><dd>Save and go back to the title screen.</dd>
+      <dt><kbd>L</kbd>+<kbd>R</kbd></dt><dd>To delete your save, hold <kbd>L</kbd>+<kbd>R</kbd> on the title screen and press <kbd>A</kbd>.</dd>
     </dl>
-    <p class="hint">Works in GBA emulators and on flash carts that support SRAM saves.</p>
+    <p class="hint">The ROM operates in GBA emulators and on flash carts with SRAM saves.</p>
   </section>
 
   <footer>
-    Unofficial fan project, not affiliated with or endorsed by Nintendo. No game data is hosted here: the ROM is
-    assembled from the disc you provide. Animal Crossing is a trademark of Nintendo.
+    This is an unofficial fan project. Nintendo did not make or approve it. This site does not contain game data.
+    Your computer makes the ROM from the disc that you give. Animal Crossing is a trademark of Nintendo.
     Source code: <a href="https://github.com/GrouchoGlasses42/animal-island">github.com/GrouchoGlasses42/animal-island</a>.
   </footer>
 </main>
@@ -230,22 +230,22 @@ function send(msg) { worker.postMessage(msg); }
 
 worker.onmessage = ({ data: m }) => {
   if (m.type === "status") setProgress(m.text);
-  else if (m.type === "ready") { ready = true; setProgress(disc ? "" : "Ready — choose your disc.", false); if (disc) inspect(); refresh(); }
+  else if (m.type === "ready") { ready = true; setProgress(disc ? "" : "Ready. Select your disc.", false); if (disc) inspect(); refresh(); }
   else if (m.type === "inspect") showDisc(m.result);
   else if (m.type === "done") done(m.rom, m.info);
   else if (m.type === "error") failed(m.message, m.detail);
 };
 
 // --- disc ---
-function inspect() { $("disc-state").textContent = "Checking the disc…"; $("disc-state").className = "disc-state"; send({ type: "inspect", disc }); }
+function inspect() { $("disc-state").textContent = "The builder examines the disc…"; $("disc-state").className = "disc-state"; send({ type: "inspect", disc }); }
 function showDisc(r) {
   const el = $("disc-state");
   discOk = r.ok && r.supported;
-  if (!r.ok) { el.textContent = "This doesn't look like a GameCube disc image we can read."; el.className = "disc-state bad"; }
+  if (!r.ok) { el.textContent = "This file is not a GameCube disc image that the builder can read."; el.className = "disc-state bad"; }
   else if (!r.supported) {
     el.textContent = r.id.startsWith("GAF")
-      ? `This is the ${r.id === "GAFE01" ? "North American" : "Japanese"} release (${r.id}). For now only the European disc (GAFP01) is supported.`
-      : `This is ${r.title || "another game"} (${r.id}), not Animal Crossing.`;
+      ? `This is the ${r.id === "GAFE01" ? "North American" : "Japanese"} release (${r.id}). At this time, you can use only the European disc (GAFP01).`
+      : `This is ${r.title || "a different game"} (${r.id}). It is not Animal Crossing.`;
     el.className = "disc-state bad";
   } else { el.textContent = `✓ Animal Crossing, European disc (${r.id})`; el.className = "disc-state ok"; setProgress("", false); }
   if (testMode && discOk) build();
@@ -255,7 +255,7 @@ function chooseDisc(f) {
   if (!f) return;
   disc = f; discOk = false; $("result").classList.remove("show");
   $("drop").querySelector("strong").textContent = f.name || "Your disc";
-  if (ready) inspect(); else $("disc-state").textContent = "The builder is still loading…";
+  if (ready) inspect(); else $("disc-state").textContent = "The builder is not ready. It examines the disc when it is ready.";
   refresh();
 }
 $("file").addEventListener("change", (e) => chooseDisc(e.target.files[0]));
@@ -292,14 +292,14 @@ function done(rom, info) {
   if (romUrl) URL.revokeObjectURL(romUrl);
   romUrl = URL.createObjectURL(new Blob([rom], { type: "application/octet-stream" }));
   $("download").href = romUrl;
-  $("result-text").textContent = `Built in ${info.seconds.toFixed(1)} s. ` +
-    `When you start a new game, pick any island and islander (it suggests ${info.islander_name} first).`;
+  $("result-text").textContent = `The ROM is ready (${info.seconds.toFixed(1)} s). ` +
+    `When you start a new game, select an island and an islander. The first islander that the game shows is ${info.islander_name}.`;
   $("result").classList.add("show");
   if (testMode) fetch("/result", { method: "POST", body: rom }).then(() => fetch("/log", { method: "POST", body: JSON.stringify(info) }));
 }
 function failed(message, detail) {
   building = false; refresh(); setProgress("", false);
-  $("disc-state").textContent = "Something went wrong: " + message; $("disc-state").className = "disc-state bad";
+  $("disc-state").textContent = "Error: " + message; $("disc-state").className = "disc-state bad";
   console.error(detail || message);
   if (testMode) fetch("/log", { method: "POST", body: JSON.stringify({ error: message, detail }) });
 }
