@@ -51,6 +51,8 @@
   .presets label:has(input:checked) { border-color: var(--sea); background: var(--soft);
                                       box-shadow: inset 0 0 0 1px var(--sea); }
   .presets b { display: block; } .presets small { color: var(--muted); }
+  .grass img { display: block; width: 100%; height: auto; border-radius: 7px; image-rendering: pixelated; margin-bottom: 8px; }
+  @media (max-width: 560px) { .presets.grass { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 560px) { .presets { grid-template-columns: 1fr; } }
   details { margin-top: 16px; } summary { cursor: pointer; color: var(--sea); font-weight: 600; }
   details .grid { margin-top: 14px; }
@@ -106,8 +108,18 @@
     <div class="disc-state" id="disc-state" aria-live="polite"></div>
   </section>
 
+  <section class="card" aria-labelledby="h-grass">
+    <h2 id="h-grass"><span class="step">2</span>Grass</h2>
+    <div class="presets grass" role="radiogroup" aria-label="Grass">
+      <label><input type="radio" name="grass" value="0" checked><img src="screenshots/grass0.png" width="96" height="60" alt=""><b>Triangles</b></label>
+      <label><input type="radio" name="grass" value="1"><img src="screenshots/grass1.png" width="96" height="60" alt=""><b>Squares</b></label>
+      <label><input type="radio" name="grass" value="2"><img src="screenshots/grass2.png" width="96" height="60" alt=""><b>Circles</b></label>
+    </div>
+    <p class="hint">The pattern in your island's grass, as every town has in the GameCube game.</p>
+  </section>
+
   <section class="card" aria-labelledby="h-balance">
-    <h2 id="h-balance"><span class="step">2</span>Pace</h2>
+    <h2 id="h-balance"><span class="step">3</span>Pace</h2>
     <div class="presets" role="radiogroup" aria-label="Pace">
       <label><input type="radio" name="preset" value="relaxed"><b>Relaxed</b><small>Plenty of Bells, cheap golden tools, trees grow fast.</small></label>
       <label><input type="radio" name="preset" value="standard" checked><b>Standard</b><small>The balance we playtested: golden tools take about an hour each.</small></label>
@@ -125,14 +137,11 @@
         <legend>In your bag</legend>
         <div class="checks" id="inventory"></div>
       </fieldset>
-      <div class="grid" style="margin-top:14px">
-        <label class="field">Seed <span>Leave empty for a random one</span><input type="number" id="seed" min="0" max="2147483647" placeholder="random"></label>
-      </div>
     </details>
   </section>
 
   <section class="card" aria-labelledby="h-build">
-    <h2 id="h-build"><span class="step">3</span>Build</h2>
+    <h2 id="h-build"><span class="step">4</span>Build</h2>
     <div class="build">
       <button class="primary" id="build" disabled>Build ROM</button>
       <div class="progress" id="progress" aria-live="polite"><span class="spinner"></span><span id="progress-text">Loading the builder…</span></div>
@@ -263,10 +272,11 @@ function options() {
     return el.value === "" || !Number.isFinite(v) || v < Number(el.min) || v > Number(el.max) ? (preset[id] ?? 0) : v;
   };
   const picked = new Set([...$("inventory").querySelectorAll("input:checked")].map((c) => c.value));
-  const seed = $("seed").value === "" ? Math.floor(Math.random() * 2147483647) : Math.floor(num("seed"));
+  const seed = Math.floor(Math.random() * 2147483647);   // (only picks which island the setup screen suggests first)
+  const grass = Number(document.querySelector("input[name=grass]:checked").value);
   return {
     start_bells: num("start_bells"), golden_price: num("golden_price"), fruit_price: num("fruit_price"),
-    day_minutes: num("day_minutes"), inventory: ORDER.filter((k) => picked.has(k)).join(","), seed,
+    day_minutes: num("day_minutes"), inventory: ORDER.filter((k) => picked.has(k)).join(","), seed, grass,
   };
 }
 function build() {
@@ -282,8 +292,8 @@ function done(rom, info) {
   if (romUrl) URL.revokeObjectURL(romUrl);
   romUrl = URL.createObjectURL(new Blob([rom], { type: "application/octet-stream" }));
   $("download").href = romUrl;
-  $("result-text").textContent = `Built in ${info.seconds.toFixed(1)} s (seed ${lastOpts.seed}). ` +
-    `Your island starts with ${info.islander_name}; you can choose another island and islander when you start a new game.`;
+  $("result-text").textContent = `Built in ${info.seconds.toFixed(1)} s. ` +
+    `When you start a new game, pick any island and islander (it suggests ${info.islander_name} first).`;
   $("result").classList.add("show");
   if (testMode) fetch("/result", { method: "POST", body: rom }).then(() => fetch("/log", { method: "POST", body: JSON.stringify(info) }));
 }

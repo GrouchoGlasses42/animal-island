@@ -226,6 +226,10 @@ to 0x02018000). Loader: state var 0x0300086E, state0 0x02018D68, real dispatcher
 - Test with a real-style BIOS: `MGBAH_BIOS=out/pocket_bios.bin` (the replacement BIOS built into the Pocket's
   openFPGA GBA core, extracted from its gba_bios.vhd; the core uses /Assets/gba/common/gba_bios.bin if present).
   Scripts must wait ~300 frames at power-on for the BIOS logo.
+- The seed barely matters now: the setup screen rebuilds the island (build_island copies the ROM island, then
+  replaces layout, islander and sheet). What survives from the ROM island: the grass pattern (island +0x10:
+  0 triangles, 1 squares, 2 circles; it changes the grass tiles, so it's visible) and the hidden town id. The web
+  page asks for the grass and sends a random seed (it only picks the setup screen's first suggestion).
 - The island name and town name are never shown by the GBA game (the islander only uses emote bubbles); the
   program copies the town name to 0x03002400, presumably for the link protocol. The web page doesn't ask for them.
 

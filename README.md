@@ -69,7 +69,7 @@ The builder is plain Python 3 (standard library only):
     cd builder
     python3 make_rom.py "Animal Crossing (Europe).rvz" "Animal Island.gba" --seed 7
 
-Run `python3 make_rom.py -h` for the options: prices, starting Bells, day length, bag contents and seed.
+Run `python3 make_rom.py -h` for the options: prices, starting Bells, day length, bag contents, grass pattern (`--grass 0|1|2`: triangles, squares, circles) and seed (it only picks which island the setup screen suggests first).
 Reading a zstd RVZ needs the `zstd` command.
 
 The mod (`builder/mod/*.c`, compiled to `mod.bin`) and the assembly hooks (cached in `builder/prebuilt/hooks.json`)
