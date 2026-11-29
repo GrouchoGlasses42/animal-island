@@ -561,8 +561,14 @@ static void restart(int save) {
                                                              /* the cleared IRQ vector (0) = reset, forever */
     for (i = 0; i < 4; i++) *(volatile u16*) (0x040000BA + 12 * i) = 0;   /* stop DMA */
     *(volatile u8*) 0x03007FFA = 0;                          /* SoftReset: restart from ROM */
-    /* no stack use after the RAM clear */
-    __asm__ volatile("mov r0, #0xFF\n\t"                   /* (divided Thumb syntax) */
+    /* No stack use after the RAM clear. The official BIOS keeps its return address on the caller's stack during
+     * RegisterRamReset, and the game's stack (about 0x03007B00) is in the area it clears: the call would then
+     * return to 0 (reset) forever. So the stack moves first to 0x03007F00 (the BIOS's own sp_sys), in the top
+     * 0x200 bytes that it keeps. */
+    __asm__ volatile("mov r1, #0xC0\n\tlsl r1, r1, #18\n\t"                    /* 0x03000000 */
+                     "mov r2, #0x7F\n\tlsl r2, r2, #8\n\tadd r1, r1, r2\n\t"   /* + 0x7F00 */
+                     "mov sp, r1\n\t"
+                     "mov r0, #0xFF\n\t"                   /* (divided Thumb syntax) */
                      "swi 0x01\n\t"
                      "mov r1, #0x80\n\tlsl r1, r1, #19\n\tadd r1, #0x88\n\t"     /* 0x04000088 SOUNDBIAS */
                      "mov r2, #0x80\n\tlsl r2, r2, #2\n\tstrh r2, [r1]\n\t"      /* = 0x200 */

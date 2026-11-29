@@ -219,13 +219,18 @@ to 0x02018000). Loader: state var 0x0300086E, state0 0x02018D68, real dispatcher
 
 ## Real hardware / real BIOS
 - Restarts (save -> title, setup -> island, flag editor in/out, delete) are RegisterRamReset(0xFF) + SoftReset.
-  A real BIOS boot enables IME right away; IE (0x81) and a pending VBlank in IF survived the reset, so the IRQ went
-  through the just-cleared user vector 0x03007FFC = 0 = reset vector: an endless reset loop in forced blank (white
-  screen on the Analogue Pocket). Both restart paths (mod restart(), hooks `nnw_done`/`nnw_quit`) now clear IE,
-  acknowledge IF and stop all 4 DMAs first. mGBA's HLE BIOS skips that boot code, so it never showed.
-- Test with a real-style BIOS: `MGBAH_BIOS=out/pocket_bios.bin` (the replacement BIOS built into the Pocket's
-  openFPGA GBA core, extracted from its gba_bios.vhd; the core uses /Assets/gba/common/gba_bios.bin if present).
-  Scripts must wait ~300 frames at power-on for the BIOS logo.
+  The Analogue Pocket's GBA core runs the official BIOS (/Assets/gba/common/gba_bios.bin is required), and the
+  restarts hung there in forced blank (white screen). Cause: the official BIOS's SWI handler and RegisterRamReset
+  keep return data on the caller's (system-mode) stack, the game's sp is about 0x03007B2C, and RegisterRamReset
+  clears IWRAM below 0x03007E00. The call wipes its own return address, returns to 0 = reset vector, and loops in
+  the BIOS for ever. Fix: both restart paths (mod restart(), hooks `nnw_done`/`nnw_quit`) set sp = 0x03007F00
+  (the BIOS's own sp_sys, inside the kept top 0x200 bytes) before the call. mGBA's HLE BIOS and the core's
+  replacement BIOS (gba_bios.vhd) don't use the caller's stack, so neither showed the hang.
+- The restarts also clear IE, acknowledge IF and stop all 4 DMAs first (an earlier guess at the same hang, made
+  with the replacement BIOS: harmless, and it keeps a pending IRQ away from the cleared IRQ vector).
+- Test with a real BIOS: `MGBAH_BIOS=path/to/gba_bios.bin` (the official dump, SHA-1 300c20df...3492, kept out of
+  the repo; `out/pocket_bios.bin` is the core's replacement BIOS). Scripts must wait ~420 frames at power-on for
+  the BIOS logo. Run restart tests with the official BIOS: it is the strictest.
 - The seed barely matters now: the setup screen rebuilds the island (build_island copies the ROM island, then
   replaces layout, islander and sheet). What survives from the ROM island: the grass pattern (island +0x10:
   0 triangles, 1 squares, 2 circles; it changes the grass tiles, so it's visible) and the hidden town id. The web

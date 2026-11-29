@@ -269,7 +269,8 @@ nnw_done:                               @ editor: the design in slot r9 was name
     strh r0, [r1, #36]
     ldr r1, =0x03007FFA
     strb r0, [r1]
-    mov r0, #0xFF
+    ldr sp, =0x03007F00                 @ stack into the top 0x200 bytes that RegisterRamReset keeps: the official
+    mov r0, #0xFF                       @ BIOS keeps its return address on the caller's stack during the call
     svc #0x010000                       @ RegisterRamReset
     ldr r1, =0x04000088
     mov r0, #0x200
