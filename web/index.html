@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animal Island — GBA ROM builder</title>
+<style>
+  :root {
+    --bg: #f4efe4; --card: #fffdf8; --ink: #2b2a26; --muted: #6f6a5f; --line: #e3dccb;
+    --sea: #1f7a8c; --sea-ink: #ffffff; --leaf: #3f8f4f; --warn: #b4442c; --soft: #eef6f4;
+    --radius: 14px; --shadow: 0 1px 2px rgba(60, 50, 30, .06), 0 6px 24px rgba(60, 50, 30, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161a1b; --card: #1e2425; --ink: #ecebe6; --muted: #a2a59f; --line: #2f3739;
+            --sea: #4fb3c4; --sea-ink: #0d1a1d; --leaf: #6cc07a; --warn: #f08a6c; --soft: #1b2b2d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+  header h1 { font-size: 2.1rem; margin: 0 0 6px; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--muted); max-width: 60ch; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          box-shadow: var(--shadow); padding: 22px 24px; margin-top: 20px; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 14px; display: flex; gap: 10px; align-items: center; }
+  .step { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+          background: var(--sea); color: var(--sea-ink); font-size: .85rem; font-weight: 700; flex: none; }
+  .hint { color: var(--muted); font-size: .9rem; margin: 6px 0 0; }
+
+  .drop { display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 26px; text-align: center; cursor: pointer;
+          transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color: var(--sea); background: var(--soft); }
+  .drop strong { display: block; font-size: 1.02rem; }
+  .drop input { display: none; }
+  .disc-state { margin-top: 12px; font-size: .95rem; min-height: 1.5em; }
+  .ok { color: var(--leaf); } .bad { color: var(--warn); }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  label.field { display: flex; flex-direction: column; gap: 5px; font-size: .9rem; font-weight: 600; }
+  label.field span { font-weight: 400; color: var(--muted); font-size: .82rem; }
+  input[type=text], input[type=number] { font: inherit; padding: 9px 11px; border-radius: 9px;
+          border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; }
+  input:focus-visible, button:focus-visible, summary:focus-visible, .drop:focus-visible {
+          outline: 3px solid color-mix(in srgb, var(--sea) 45%, transparent); outline-offset: 2px; }
+
+  .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .presets label { border: 1px solid var(--line); border-radius: 11px; padding: 12px 14px; cursor: pointer;
+                   display: block; }
+  .presets input { position: absolute; opacity: 0; pointer-events: none; }
+  .presets label:has(input:checked) { border-color: var(--sea); background: var(--soft);
+                                      box-shadow: inset 0 0 0 1px var(--sea); }
+  .presets b { display: block; } .presets small { color: var(--muted); }
+  @media (max-width: 560px) { .presets { grid-template-columns: 1fr; } }
+  details { margin-top: 16px; } summary { cursor: pointer; color: var(--sea); font-weight: 600; }
+  details .grid { margin-top: 14px; }
+  fieldset { border: 1px solid var(--line); border-radius: 11px; margin: 16px 0 0; padding: 12px 14px; }
+  legend { font-size: .9rem; font-weight: 600; padding: 0 6px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .92rem; }
+  .checks label { display: flex; gap: 6px; align-items: center; }
+  input[type=checkbox], input[type=radio] { accent-color: var(--sea); }
+
+  .build { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  button.primary, a.primary { font: inherit; font-weight: 700; border: 0; border-radius: 11px; padding: 12px 22px;
+          background: var(--sea); color: var(--sea-ink); cursor: pointer; text-decoration: none; display: inline-block; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  .progress { color: var(--muted); font-size: .95rem; display: flex; align-items: center; gap: 10px; }
+  .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--sea);
+             animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result { margin-top: 16px; padding: 14px 16px; border-radius: 11px; background: var(--soft); display: none; }
+  .result.show { display: block; }
+
+  .howto { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: .95rem; }
+  .howto dt { font-weight: 700; } .howto dd { margin: 0; color: var(--muted); }
+  kbd { font: 600 .8rem/1 ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px;
+        border-radius: 5px; padding: 3px 6px; background: var(--bg); color: var(--ink); }
+  .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin: 0; }
+  @media (max-width: 560px) { .gallery { grid-template-columns: 1fr; } }
+  .gallery figure { margin: 0; }
+  .gallery img { width: 100%; height: auto; display: block; border-radius: 9px; image-rendering: pixelated;
+                 aspect-ratio: 3 / 2; background: #000; }
+  .gallery figcaption { font-size: .88rem; color: var(--muted); margin-top: 7px; }
+  .gallery figcaption b { color: var(--ink); }
+  footer a { color: inherit; }
+  footer { margin-top: 28px; color: var(--muted); font-size: .82rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Animal Island</h1>
+    <p>Turn your own Animal Crossing GameCube disc into a standalone Game Boy Advance version of the island
+       minigame — no GameCube or link cable needed. Everything happens in your browser; your disc never leaves
+       your computer.</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-disc">
+    <h2 id="h-disc"><span class="step">1</span>Your disc</h2>
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" accept=".rvz,.iso,.gcm,.ciso">
+      <strong>Choose your disc image</strong>
+      <span class="hint">or drop it here — .rvz, .iso, .gcm or .ciso of Animal Crossing (Europe)</span>
+    </label>
+    <div class="disc-state" id="disc-state" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-balance">
+    <h2 id="h-balance"><span class="step">2</span>Pace</h2>
+    <div class="presets" role="radiogroup" aria-label="Pace">
+      <label><input type="radio" name="preset" value="relaxed"><b>Relaxed</b><small>Plenty of Bells, cheap golden tools, trees grow fast.</small></label>
+      <label><input type="radio" name="preset" value="standard" checked><b>Standard</b><small>The balance we playtested: golden tools take about an hour each.</small></label>
+      <label><input type="radio" name="preset" value="slow"><b>Slow</b><small>Bells are scarce and golden tools are a long-term goal.</small></label>
+    </div>
+    <details>
+      <summary>Fine-tune</summary>
+      <div class="grid">
+        <label class="field">Starting Bells <span>When you start a new game</span><input type="number" id="start_bells" min="0" max="999999" step="100"></label>
+        <label class="field">Golden tool price <span>Each, paid once</span><input type="number" id="golden_price" min="0" max="999999" step="500"></label>
+        <label class="field">Fruit price <span>Each fruit taken from the bag</span><input type="number" id="fruit_price" min="0" max="99999" step="50"></label>
+        <label class="field">Minutes per day <span>Real minutes for one day of tree growth</span><input type="number" id="day_minutes" min="0.5" max="60" step="0.5"></label>
+      </div>
+      <fieldset>
+        <legend>In your bag</legend>
+        <div class="checks" id="inventory"></div>
+      </fieldset>
+      <div class="grid" style="margin-top:14px">
+        <label class="field">Seed <span>Leave empty for a random one</span><input type="number" id="seed" min="0" max="2147483647" placeholder="random"></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-build">
+    <h2 id="h-build"><span class="step">3</span>Build</h2>
+    <div class="build">
+      <button class="primary" id="build" disabled>Build ROM</button>
+      <div class="progress" id="progress" aria-live="polite"><span class="spinner"></span><span id="progress-text">Loading the builder…</span></div>
+    </div>
+    <p class="hint">You choose the island layout and your islander on the Game Boy Advance when you start a new game.</p>
+    <div class="result" id="result" aria-live="polite">
+      <a class="primary" id="download" download="Animal Island.gba">Download Animal Island.gba</a>
+      <p class="hint" id="result-text"></p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-island">
+    <h2 id="h-island">What’s on the island</h2>
+    <div class="gallery">
+      <figure><img src="screenshots/title.png" width="480" height="320" alt="Like a real cartridge" loading="lazy">
+        <figcaption><b>Like a real cartridge.</b> No GameCube, no link cable, no “Transmitting…” box: it starts straight from the title screen.</figcaption></figure>
+      <figure><img src="screenshots/setup.png" width="480" height="320" alt="Pick your island" loading="lazy">
+        <figcaption><b>Pick your island.</b> Choose one of 16 island layouts and one of 18 islanders when you start a new game.</figcaption></figure>
+      <figure><img src="screenshots/bag.png" width="480" height="320" alt="A bag of tools and fruit" loading="lazy">
+        <figcaption><b>A bag of tools and fruit.</b> Press B to hand your islander tools and fruit. Golden tools unlock once with the Bells you earn.</figcaption></figure>
+      <figure><img src="screenshots/bury.png" width="480" height="320" alt="Bury things" loading="lazy">
+        <figcaption><b>Bury things.</b> Plant fruit trees, or bury spare finds for your islander to dig up.</figcaption></figure>
+      <figure><img src="screenshots/collection.png" width="480" height="320" alt="Your collection" loading="lazy">
+        <figcaption><b>Your collection.</b> Press A on your house: 17 special finds to complete, and spares to sell for Bells.</figcaption></figure>
+      <figure><img src="screenshots/editor.png" width="480" height="320" alt="Draw your flag" loading="lazy">
+        <figcaption><b>Draw your flag.</b> The Able Sisters’ pattern editor, loaded from your disc, with a 16×16 grid that matches the flag.</figcaption></figure>
+      <figure><img src="screenshots/flag.png" width="480" height="320" alt="Your flag flies on the island" loading="lazy">
+        <figcaption><b>Your flag flies on the island.</b> The design is saved with your island; edit it again any time.</figcaption></figure>
+      <figure><img src="screenshots/save.png" width="480" height="320" alt="Save when you like" loading="lazy">
+        <figcaption><b>Save when you like.</b> START saves and returns to the title screen; there’s no Sleep Mode or autosave.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-play">
+    <h2 id="h-play">How to play</h2>
+    <dl class="howto">
+      <dt><kbd>A</kbd></dt><dd>Pick things up, shake trees, talk to your islander, open doors.</dd>
+      <dt><kbd>B</kbd></dt><dd>Open your bag: give tools and fruit, or bury things. While holding something, put it back.</dd>
+      <dt>Your house</dt><dd>Press <kbd>A</kbd> on it to see your collection and sell spare finds.</dd>
+      <dt>The flag</dt><dd>Press <kbd>A</kbd> on it to draw your own island flag.</dd>
+      <dt><kbd>START</kbd></dt><dd>Save and return to the title screen.</dd>
+      <dt><kbd>L</kbd>+<kbd>R</kbd></dt><dd>Hold on the title screen while pressing <kbd>A</kbd> to delete your save.</dd>
+    </dl>
+    <p class="hint">Works in GBA emulators and on flash carts that support SRAM saves.</p>
+  </section>
+
+  <footer>
+    Unofficial fan project, not affiliated with or endorsed by Nintendo. No game data is hosted here: the ROM is
+    assembled from the disc you provide. Animal Crossing is a trademark of Nintendo.
+    Source code: <a href="https://github.com/GrouchoGlasses42/animal-island">github.com/GrouchoGlasses42/animal-island</a>.
+  </footer>
+</main>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const PRESETS = {
+  relaxed:  { start_bells: 5000, golden_price: 4000,  fruit_price: 200,  day_minutes: 2 },
+  standard: { start_bells: 1000, golden_price: 10000, fruit_price: 500,  day_minutes: 3 },
+  slow:     { start_bells: 500,  golden_price: 30000, fruit_price: 1000, day_minutes: 6 },
+};
+const BAG = [
+  ["net", "Net"], ["rod", "Fishing rod"], ["shovel", "Shovel"], ["axe", "Axe"],
+  ["golden_net", "Golden net"], ["golden_rod", "Golden rod"], ["golden_shovel", "Golden shovel"], ["golden_axe", "Golden axe"],
+  ["apple", "Apple"], ["cherry", "Cherry"], ["pear", "Pear"], ["peach", "Peach"], ["orange", "Orange"], ["coconut", "Coconut"],
+];
+const ORDER = ["rod", "axe", "net", "shovel", "golden_rod", "golden_axe", "golden_net", "golden_shovel",
+               "apple", "cherry", "pear", "peach", "orange", "coconut"];
+
+$("inventory").innerHTML = BAG.map(([k, n]) =>
+  `<label><input type="checkbox" value="${k}" checked> ${n}</label>`).join("");
+function applyPreset(name) { for (const [k, v] of Object.entries(PRESETS[name])) $(k).value = v; }
+document.querySelectorAll("input[name=preset]").forEach((r) => r.addEventListener("change", () => applyPreset(r.value)));
+applyPreset("standard");
+
+// --- worker ---
+const worker = new Worker("worker.js");
+let ready = false, disc = null, discOk = false, building = false, romUrl = null;
+const pending = [];
+function setProgress(text, spinning = true) {
+  $("progress").hidden = !text;
+  $("progress-text").textContent = text || "";
+  $("progress").querySelector(".spinner").hidden = !spinning;
+}
+function refresh() { $("build").disabled = !(ready && discOk && !building); }
+function send(msg) { worker.postMessage(msg); }
+
+worker.onmessage = ({ data: m }) => {
+  if (m.type === "status") setProgress(m.text);
+  else if (m.type === "ready") { ready = true; setProgress(disc ? "" : "Ready — choose your disc.", false); if (disc) inspect(); refresh(); }
+  else if (m.type === "inspect") showDisc(m.result);
+  else if (m.type === "done") done(m.rom, m.info);
+  else if (m.type === "error") failed(m.message, m.detail);
+};
+
+// --- disc ---
+function inspect() { $("disc-state").textContent = "Checking the disc…"; $("disc-state").className = "disc-state"; send({ type: "inspect", disc }); }
+function showDisc(r) {
+  const el = $("disc-state");
+  discOk = r.ok && r.supported;
+  if (!r.ok) { el.textContent = "This doesn't look like a GameCube disc image we can read."; el.className = "disc-state bad"; }
+  else if (!r.supported) {
+    el.textContent = r.id.startsWith("GAF")
+      ? `This is the ${r.id === "GAFE01" ? "North American" : "Japanese"} release (${r.id}). For now only the European disc (GAFP01) is supported.`
+      : `This is ${r.title || "another game"} (${r.id}), not Animal Crossing.`;
+    el.className = "disc-state bad";
+  } else { el.textContent = `✓ Animal Crossing, European disc (${r.id})`; el.className = "disc-state ok"; setProgress("", false); }
+  if (testMode && discOk) build();
+  refresh();
+}
+function chooseDisc(f) {
+  if (!f) return;
+  disc = f; discOk = false; $("result").classList.remove("show");
+  $("drop").querySelector("strong").textContent = f.name || "Your disc";
+  if (ready) inspect(); else $("disc-state").textContent = "The builder is still loading…";
+  refresh();
+}
+$("file").addEventListener("change", (e) => chooseDisc(e.target.files[0]));
+$("drop").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+for (const ev of ["dragenter", "dragover"]) $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.add("over"); });
+for (const ev of ["dragleave", "drop"]) $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.remove("over"); });
+$("drop").addEventListener("drop", (e) => chooseDisc(e.dataTransfer.files[0]));
+
+// --- build ---
+function options() {
+  const preset = PRESETS[document.querySelector("input[name=preset]:checked").value];
+  const num = (id) => {                                  // empty or out of range -> the preset's value
+    const el = $(id), v = Number(el.value);
+    return el.value === "" || !Number.isFinite(v) || v < Number(el.min) || v > Number(el.max) ? (preset[id] ?? 0) : v;
+  };
+  const picked = new Set([...$("inventory").querySelectorAll("input:checked")].map((c) => c.value));
+  const seed = $("seed").value === "" ? Math.floor(Math.random() * 2147483647) : Math.floor(num("seed"));
+  return {
+    start_bells: num("start_bells"), golden_price: num("golden_price"), fruit_price: num("fruit_price"),
+    day_minutes: num("day_minutes"), inventory: ORDER.filter((k) => picked.has(k)).join(","), seed,
+  };
+}
+function build() {
+  building = true; refresh(); $("result").classList.remove("show");
+  const o = testMode ? { ...options(), ...testOpts } : options();
+  lastOpts = o;
+  send({ type: "build", disc, options: o });
+}
+let lastOpts = null;
+$("build").addEventListener("click", build);
+function done(rom, info) {
+  building = false; refresh(); setProgress("", false);
+  if (romUrl) URL.revokeObjectURL(romUrl);
+  romUrl = URL.createObjectURL(new Blob([rom], { type: "application/octet-stream" }));
+  $("download").href = romUrl;
+  $("result-text").textContent = `Built in ${info.seconds.toFixed(1)} s (seed ${lastOpts.seed}). ` +
+    `Your island starts with ${info.islander_name}; you can choose another island and islander when you start a new game.`;
+  $("result").classList.add("show");
+  if (testMode) fetch("/result", { method: "POST", body: rom }).then(() => fetch("/log", { method: "POST", body: JSON.stringify(info) }));
+}
+function failed(message, detail) {
+  building = false; refresh(); setProgress("", false);
+  $("disc-state").textContent = "Something went wrong: " + message; $("disc-state").className = "disc-state bad";
+  console.error(detail || message);
+  if (testMode) fetch("/log", { method: "POST", body: JSON.stringify({ error: message, detail }) });
+}
+
+// --- test mode (development): ?testdisc=<url>&size=<bytes>&opts=<json> builds and POSTs the ROM back ---
+const q = new URLSearchParams(location.search);
+const testMode = q.has("testdisc");
+const testOpts = testMode ? JSON.parse(q.get("opts") || "{}") : {};
+if (testMode) {
+  disc = { url: q.get("testdisc"), size: Number(q.get("size")) }; discOk = false;
+  if (q.has("blob")) fetch(disc.url).then((r) => r.blob()).then((b) => { disc = b; if (ready) inspect(); });   // the File path
+}
+</script>
+</body>
+</html>

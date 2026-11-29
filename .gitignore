@@ -1,0 +1,24 @@
+# Whitelist: only these paths belong to the repository. Disc images, ROMs, saves, dumps of the game's programs and
+# local test output stay out.
+/*
+!/.gitignore
+!/README.md
+!/.github/
+!/builder/
+!/web/
+
+/builder/out/
+__pycache__/
+.DS_Store
+*.gba
+*.sav
+*.rvz
+*.iso
+*.gcm
+*.ciso
+*.elf
+*.lst
+*.bin
+!/builder/mod/mod.bin
+!/web/py/mod/mod.bin
+/builder/headless/mgbah

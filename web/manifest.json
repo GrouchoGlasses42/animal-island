@@ -1,0 +1,17 @@
+[
+ "py/make_rom.py",
+ "py/build_rom.py",
+ "py/island_gen.py",
+ "py/disc_data.py",
+ "py/rvz.py",
+ "py/extract_island.py",
+ "py/rarc.py",
+ "py/bmg.py",
+ "py/gbalz.py",
+ "py/sigs.py",
+ "py/mod/icons.py",
+ "py/mod/mod.bin",
+ "py/mod/mod.syms",
+ "py/prebuilt/hooks.json",
+ "webglue.py"
+]
