@@ -16,6 +16,8 @@ The builder operates in your browser. Your disc stays on your computer. This sit
 |---|---|
 | ![Title screen](web/screenshots/title.png) | ![Island selection](web/screenshots/setup.png) |
 | **Like a real cartridge.** The ROM starts at the title screen. It does not use a GameCube, a link cable or the “Transmitting…” box. | **Select your island.** When you start a new game, select one of 16 island layouts and one of 18 islanders. |
+| ![Set the time](web/screenshots/time.png) | ![Day and night](web/screenshots/evening.png) |
+| **Set the time.** When you start a new game, the game asks the time. If there is a real-time clock, the island follows that clock. | **Day and night.** The light on the island changes with the time of day. In the evening, the light is red. |
 | ![The bag](web/screenshots/bag.png) | ![Burying](web/screenshots/bury.png) |
 | **A bag of tools and fruit.** Press B to give tools and fruit to your islander. You buy each golden tool one time with Bells. | **Bury items.** Plant fruit trees, or bury spare finds. Your islander can find them again. |
 | ![Collection](web/screenshots/collection.png) | ![Flag editor](web/screenshots/editor.png) |
