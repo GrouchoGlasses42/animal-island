@@ -265,11 +265,11 @@ static int draw_number(u16* oam, int slot, int x_right, int y, u32 value);
 static int draw_text(u16* oam, int slot, int* tile, int x, int y, const char* str);
 static void glyph_cache_reset(void);
 
-/* Bells, right-aligned at x_right: "$12345" */
+/* Bells, right-aligned at x_right: a bell, then the number ('@' is the font's bell) */
 static int draw_bells(u16* oam, int slot, int* tile, int x_right, int y, u32 bells) {
     int used = draw_number(oam, slot, x_right, y, bells), w = 6;
     for (u32 b = bells; b >= 10; b /= 10) w += 6;
-    return used + draw_text(oam, slot + used, tile, x_right - w - 6, y, "$");
+    return used + draw_text(oam, slot + used, tile, x_right - w - 7, y, "@");
 }
 
 /* the time of day, "HH:MM" from x (the digits use the digit tiles, only ':' takes a glyph tile) */
@@ -486,7 +486,7 @@ void collection_open(void) {
             int used = draw_number(oam, slot, 240, 0, sell_price(kinds[sel]));   /* (measure) */
             int w = 13 * 6 + used * 6, x = (240 - w) / 2;
             for (i = 0; i < used; i++) oam[(slot + i) * 4] = 160;                /* hide the measuring copy */
-            slot += draw_text(oam, slot, &tile, x, 134, "A: Sell for $");
+            slot += draw_text(oam, slot, &tile, x, 134, "A: Sell for @");
             slot += draw_number(oam, slot, x + w, 134, sell_price(kinds[sel]));
         }
         {   /* name of the selected kind (and how many), centred at the bottom */
