@@ -33,9 +33,11 @@ static u16 keys(void) { return ~REG_KEYINPUT & 0x3FF; }
 #define SAVED_OAM_ ((const u16*) ((u8*) CFG->scratch + 0x800))
 #define KEEP_GAME_SPRITES (*(u8*) ((u8*) CFG->scratch + 0xC45))
 #define IN_SETUP (*(u8*) ((u8*) CFG->scratch + 0xC46))   /* prompts over the setup screen hide its text */
-/* Glyph tiles: OBJ 0x3E8-0x3FF (24) normally. The setup screen ends in a restart, so it may also use 0x3D3-0x3E7
- * (borrowed icon tiles it does not show: 45 glyphs in all, enough for its longer header) */
-#define GLYPH_BASE (IN_SETUP ? 0x3D3 : CFG->name_tile_base)
+/* Glyph tiles, within the tiles menus borrow (0x3C0-0x3FF, restored by menu_end): 0x3D3-0x3DF and 0x3E8-0x3FF
+ * (37). 0x3C0-0x3C7 + 0x3E0-0x3E7 hold the tool icons (16x16, 2D) and 0x3C8-0x3D2 the digits and checkmark; the
+ * setup screen shows no tool icons, so it uses 0x3E0-0x3E7 too (45). */
+#define GLYPH_BASE 0x3D3
+#define TOOL_ROW2 0x3E0
 static int slot_free(const u16* o) {             /* disabled, or parked off screen */
     int y = o[0] & 0xFF, x = o[1] & 0x1FF;
     return (o[0] & 0x300) == 0x200 || (y >= 160 && y <= 192) || (x >= 240 && x <= 448);
@@ -405,6 +407,7 @@ static int draw_text(u16* oam, int slot, int* tile, int x, int y, const char* st
         int t;
         if (GLYPH_CACHE[ch]) t = GLYPH_BASE + GLYPH_CACHE[ch] - 1;
         else {
+            if (!IN_SETUP && *tile >= TOOL_ROW2 && *tile < TOOL_ROW2 + 8) *tile = TOOL_ROW2 + 8;
             if (*tile >= 0x400) continue;                  /* out of borrowed tiles */
             t = (*tile)++;
             GLYPH_CACHE[ch] = (u8) (t - GLYPH_BASE + 1);
@@ -481,9 +484,9 @@ void collection_open(void) {
         put_sprite(oam, slot++, sx + 9, sy + 9, (u16) (hand_attr2 & ~0x0C00));
         if (v->counts[kinds[sel]] >= 2) {   /* duplicates can be sold */
             int used = draw_number(oam, slot, 240, 0, sell_price(kinds[sel]));   /* (measure) */
-            int w = 11 * 6 + used * 6, x = (240 - w) / 2;
+            int w = 13 * 6 + used * 6, x = (240 - w) / 2;
             for (i = 0; i < used; i++) oam[(slot + i) * 4] = 160;                /* hide the measuring copy */
-            slot += draw_text(oam, slot, &tile, x, 134, "A sell for");
+            slot += draw_text(oam, slot, &tile, x, 134, "A: Sell for $");
             slot += draw_number(oam, slot, x + w, 134, sell_price(kinds[sel]));
         }
         {   /* name of the selected kind (and how many), centred at the bottom */
