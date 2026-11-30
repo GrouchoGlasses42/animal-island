@@ -112,29 +112,9 @@ def tiles_2d():
     return bytes(rows[0]), bytes(rows[1])
 
 
-# 8x8 digits for collection counts (k = outline, n = white)
-DIGITS = [
-    [".kkkkk..", "kknnnkk.", "knnknnk.", "knnknnk.", "knnknnk.", "knnknnk.", "kknnnkk.", ".kkkkk.."],
-    ["..kkk...", ".kknk...", "knnnk...", "kknnk...", ".knnk...", ".knnk...", "kknnkk..", "knnnnk.."],
-    [".kkkkk..", "kknnnkk.", "kkkknnk.", "..kknnk.", ".kknnkk.", "kknnkk..", "knnnnnk.", "kkkkkkk."],
-    ["kkkkkk..", "knnnnkk.", "kkkknnk.", ".knnnkk.", "kkkknnk.", "kkkknnk.", "knnnnkk.", "kkkkkk.."],
-    ["...kkk..", "..kknk..", ".kknnk..", "kknknk..", "knnnnnk.", "kkkknkk.", "...knk..", "...kkk.."],
-    ["kkkkkkk.", "knnnnnk.", "knnkkkk.", "knnnnkk.", "kkkknnk.", "kkkknnk.", "knnnnkk.", "kkkkkk.."],
-    [".kkkkk..", "kknnnkk.", "knnkkkk.", "knnnnkk.", "knnknnk.", "knnknnk.", "kknnnkk.", ".kkkkk.."],
-    ["kkkkkkk.", "knnnnnk.", "kkkknnk.", "..knnkk.", ".kknnk..", ".knnkk..", ".knnk...", ".kkkk..."],
-    [".kkkkk..", "kknnnkk.", "knnknnk.", "kknnnkk.", "knnknnk.", "knnknnk.", "kknnnkk.", ".kkkkk.."],
-    [".kkkkk..", "kknnnkk.", "knnknnk.", "knnknnk.", "kknnnnk.", "kkkknnk.", "kknnnkk.", ".kkkkk.."],
-]
-
-
+# 8x8 digits (numbers: Bells, prices, counts, the clock): the 5x7 font's digits, drawn like the letters
 def digit_tiles():
-    out = bytearray()
-    for d in DIGITS:
-        assert len(d) == 8 and all(len(r) == 8 for r in d)
-        for row in d:
-            px = [INDEX[c] for c in row]
-            out += bytes(px[i] | (px[i + 1] << 4) for i in range(0, 8, 2))
-    return bytes(out)
+    return glyph_tiles("0123456789")
 
 
 CHECK = ["......dd", ".....dgd", "....dggd", "dd.dggd.", "dgdggd..", "dggggd..", ".dggd...", "..dd...."]
@@ -174,15 +154,19 @@ FONT5x7 = {
     "6": [6, 8, 16, 30, 17, 17, 14], "7": [31, 1, 2, 4, 8, 8, 8], "8": [14, 17, 17, 14, 17, 17, 14],
     "9": [14, 17, 17, 15, 1, 2, 12], "/": [1, 1, 2, 4, 8, 16, 16], ".": [0, 0, 0, 0, 0, 12, 12], ":": [0, 12, 12, 0, 12, 12, 0],
     ",": [0, 0, 0, 0, 12, 4, 8], "?": [14, 17, 1, 2, 4, 0, 4], "'": [4, 4, 8, 0, 0, 0, 0], "!": [4, 4, 4, 4, 4, 0, 4],
-    "<": [2, 4, 8, 16, 8, 4, 2], ">": [8, 4, 2, 1, 2, 4, 8],
+    "<": [2, 4, 8, 16, 8, 4, 2], ">": [8, 4, 2, 1, 2, 4, 8], "$": [4, 15, 20, 14, 5, 30, 4],
 }
 FONT_CHARS = "".join(sorted(FONT5x7))
 
 
 def font_tiles():
     """One 8x8 4bpp tile per FONT_CHARS glyph: white (6) with a dark (1) shadow down-right."""
+    return glyph_tiles(FONT_CHARS)
+
+
+def glyph_tiles(chars):
     out = bytearray()
-    for ch in FONT_CHARS:
+    for ch in chars:
         g = FONT5x7[ch]
         px = [[0] * 8 for _ in range(8)]
         for y in range(7):

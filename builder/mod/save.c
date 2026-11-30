@@ -202,6 +202,13 @@ void save_now(void) {
  * a second). */
 int clock_now(void) { return (int) (*(volatile u32*) CFG->clock / 60 % DAY_SECS); }
 
+/* the time of day for display: the cartridge clock when the game follows one (it runs on while a menu is open) */
+int time_now(void) {
+    struct mod_vars* v = VARS;
+    int r = v->rtc_synced ? rtc_seconds() : -1;
+    return r >= 0 ? (int) ((r + v->time_offset) % DAY_SECS) : clock_now();
+}
+
 void set_clock(int secs) {
     struct mod_vars* v = VARS;
     int r = rtc_seconds();

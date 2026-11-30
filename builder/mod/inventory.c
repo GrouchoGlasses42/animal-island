@@ -254,6 +254,20 @@ static int draw_number(u16* oam, int slot, int x_right, int y, u32 value);
 static int draw_text(u16* oam, int slot, int* tile, int x, int y, const char* str);
 static void glyph_cache_reset(void);
 
+/* Bells, right-aligned at x_right: "$12345" */
+static int draw_bells(u16* oam, int slot, int* tile, int x_right, int y, u32 bells) {
+    int used = draw_number(oam, slot, x_right, y, bells), w = 6;
+    for (u32 b = bells; b >= 10; b /= 10) w += 6;
+    return used + draw_text(oam, slot + used, tile, x_right - w - 6, y, "$");
+}
+
+/* the time of day, "HH:MM" from x (the digits use the digit tiles, only ':' takes a glyph tile) */
+static int draw_clock(u16* oam, int slot, int* tile, int x, int y, int secs) {
+    int d[4] = { secs / 36000 % 3, secs / 3600 % 10, secs / 600 % 6, secs / 60 % 10 }, used = 0, i;
+    for (i = 0; i < 4; i++) used += draw_number(oam, slot + used, x + 6 + 6 * i + (i >= 2 ? 6 : 0), y, d[i]);
+    return used + draw_text(oam, slot + used, tile, x + 12, y, ":");
+}
+
 /* a price under an icon: "10k" for whole thousands (5 digits don't fit between icons) */
 static int draw_price(u16* oam, int slot, int* tile, int x_right, int y, u32 price) {
     if (price >= 1000 && price % 1000 == 0) {
@@ -283,7 +297,9 @@ void inventory_open(void) {
     int n = 0, cols = 1, x0 = 0, y0 = 0, sel = 0, built = -1;
     const int step = 28;
     u16 prev = 0;
+    int now = time_now(), now_timer = 0;
     for (;;) {
+        if (++now_timer >= 60) { now_timer = 0; now = time_now(); }
         if (built != tab) {                                    /* (re)lay out the current tab */
             n = count[tab];
             for (i = 0; i < n; i++) {
@@ -300,11 +316,8 @@ void inventory_open(void) {
         blank_oam(oam);
         int slot = 3 + INV_MAX_ITEMS, tile = CFG->name_tile_base;   /* free sprites after the icons */
         glyph_cache_reset();
-        {   /* Bells, top right */
-            u16 bag = item_icon(0x2100, 0);
-            if (bag) put_sprite(oam, slot++, 152, 2, icon_attr(bag));
-            slot += draw_number(oam, slot, 228, 6, VARS->bells);
-        }
+        slot += draw_clock(oam, slot, &tile, 12, 6, now);               /* time of day, top left */
+        slot += draw_bells(oam, slot, &tile, 228, 6, VARS->bells);      /* Bells, top right */
         put_sprite(oam, 1, 98, 8, CFG->tab_give_attr2);       /* tabs: active solid, other faded */
         put_sprite(oam, 2, 126, 8, CFG->tab_bury_attr2);
         oam[(tab == TAB_GIVE ? 2 : 1) * 4] |= 1 << 10;
@@ -445,9 +458,7 @@ void collection_open(void) {
             slot += draw_number(oam, slot, 22, 6, have);
             slot += draw_text(oam, slot, &tile, 22, 6, "/");
             slot += draw_number(oam, slot, 40, 6, COLL_GOAL);
-            u16 bag = item_icon(0x2100, 0);
-            if (bag) put_sprite(oam, slot++, 152, 2, icon_attr(bag));
-            slot += draw_number(oam, slot, 228, 6, v->bells);
+            slot += draw_bells(oam, slot, &tile, 228, 6, v->bells);
         }
         int sx = 0, sy = 0;
         for (i = 0; i < nk; i++) {

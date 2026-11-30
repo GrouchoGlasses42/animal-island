@@ -124,6 +124,7 @@ struct mod_vars {
 
 void save_now(void);
 int rtc_seconds(void);                         /* rtc.c: cartridge clock, seconds since midnight, or -1 (none) */
+int time_now(void);                            /* save.c: the time of day to show (clock-aware) */
 int clock_now(void);                           /* save.c: the game's time of day, seconds since midnight */
 void set_clock(int secs);                      /* save.c: set the game's time of day (and the clock offset) */
 void skip_title_next_boot(void);

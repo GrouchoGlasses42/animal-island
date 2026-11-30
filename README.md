@@ -50,7 +50,7 @@ The builder makes the ROM from the minigame on your disc. It makes these changes
   - If your emulator or cartridge has a real-time clock (RTC), the time of day follows that clock, also when
     the game is off. The game only reads the clock. It does not change the clock.
   - If there is no clock, the time of day goes forward only while you play.
-  - Press SELECT to change the time.
+  - Press SELECT to change the time. The bag (B) shows the time at the top left.
   - In mGBA, the clock is off for this ROM. To use it, open Tools > Game Overrides and select "Realtime clock".
   - On the Analogue Pocket, the GBA core by mincer-ray (openFPGA) turns on the clock for this ROM. The older GBA
     core by Spiritualized has no clock. With that core, the time goes forward only while you play.
