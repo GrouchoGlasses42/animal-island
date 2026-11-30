@@ -2,7 +2,8 @@
  *
  * SRAM (32 KB, byte access only) holds two save slots; each save goes to the slot not holding
  * the newest data, so a power cut mid-write never loses both.
- *   slot: magic 'AIS3' | seq | checksum | day | day_frame | bells | reserved | counts[18] | island
+ *   slot: magic 'AIS3' | seq | checksum | day | day_frame | bells | unlocked | reserved | counts[18] |
+ *         +0x48 'TIME' | +0x4C clock offset | +0x50 flags (bit 0: the time follows the cartridge clock) | island
  * The island is the game's live island buffer, with the current time of day written back into
  * its renew_time so the clock carries on after a reload. Saving only happens on START (input_hook),
  * which then returns to the title screen; there is no autosave.
@@ -13,6 +14,9 @@
 #define SAVE_MAGIC 0x33534941       /* 'AIS3' */
 #define COLL_OFF 0x20
 #define HDR (COLL_OFF + 0x40)       /* island data offset within a slot */
+#define TIME_OFF 0x48               /* 'TIME' once the player has set the time, then offset and flags */
+#define TIME_MAGIC 0x454D4954       /* 'TIME' */
+#define DAY_SECS 86400
 
 struct slot_hdr { u32 magic, seq, sum, day, day_frame, reserved[3]; };
 
@@ -107,7 +111,19 @@ int load_island(u8* dst) {
     NEW_GAME = s < 0 ? 1 : skip ? 2 : 0;   /* black (and silent) until the setup screen / the island is up */
     MUTED_FLAG = 0;
     if (s >= 0) {
-        for (i = 0; i < ISLAND_SIZE; i++) dst[i] = SRAM[s * SLOT_SIZE + HDR + i];
+        u32 base = s * SLOT_SIZE;
+        for (i = 0; i < ISLAND_SIZE; i++) dst[i] = SRAM[base + HDR + i];
+        int r = sram_read32(base + TIME_OFF) == TIME_MAGIC ? rtc_seconds() : -1;
+        if (r >= 0) {                                 /* the time of day goes on from the cartridge clock */
+            int t;
+            if (SRAM[base + TIME_OFF + 8] & 1) t = (int) ((r + sram_read32(base + TIME_OFF + 4)) % DAY_SECS);
+            else {                                    /* set without a clock: from now on, follow this one */
+                t = dst[0x193E] * 3600 + dst[0x193D] * 60 + dst[0x193C];
+                sram_write32(base + TIME_OFF + 4, (u32) (t - r + DAY_SECS) % DAY_SECS);
+                SRAM[base + TIME_OFF + 8] = 1;
+            }
+            dst[0x193C] = t % 60; dst[0x193D] = t / 60 % 60; dst[0x193E] = t / 3600;
+        }
     } else {
         const u8* src = (const u8*) CFG->rom_island;
         for (i = 0; i < ISLAND_SIZE; i++) dst[i] = src[i];
@@ -131,10 +147,15 @@ static void vars_init(void) {
         v->unlocked = sram_read32(base + 24);
         for (int i = 0; i < COLL_KINDS; i++)
             v->counts[i] = SRAM[base + COLL_OFF + 2 * i] | (SRAM[base + COLL_OFF + 2 * i + 1] << 8);
+        v->time_set = sram_read32(base + TIME_OFF) == TIME_MAGIC;
+        v->time_offset = v->time_set ? sram_read32(base + TIME_OFF + 4) % DAY_SECS : 0;
+        v->rtc_synced = v->time_set && (SRAM[base + TIME_OFF + 8] & 1);
     } else {
         v->seq = 0; v->last_sum = 0; v->day = 0; v->day_frame = 0; v->bells = CFG->start_bells; v->unlocked = 0;
         for (int i = 0; i < COLL_KINDS; i++) v->counts[i] = 0;
+        v->time_set = 0; v->time_offset = 0; v->rtc_synced = 0;
     }
+    v->rtc_timer = 0;
     v->dig_timer = 0xFFFF;
     v->hand_src = 0; v->hand_paid = 0;
     v->boot_frames = 0; v->setup_seen = 0; v->flag_sum = 0;
@@ -167,8 +188,39 @@ void save_now(void) {
     sram_write32(base + 20, v->bells);
     sram_write32(base + 24, v->unlocked);
     for (i = 0; i < COLL_KINDS; i++) { SRAM[base + COLL_OFF + 2 * i] = v->counts[i]; SRAM[base + COLL_OFF + 2 * i + 1] = v->counts[i] >> 8; }
+    sram_write32(base + TIME_OFF, v->time_set ? TIME_MAGIC : 0);
+    sram_write32(base + TIME_OFF + 4, v->time_offset);
+    SRAM[base + TIME_OFF + 8] = v->rtc_synced;
     sram_write32(base, SAVE_MAGIC);                         /* commit */
     v->last_sum = sum;
+}
+
+/* ---- time of day ----------------------------------------------------------------------------------------
+ * The program counts frames since midnight (60 a second) from the island's renew_time. With a cartridge clock,
+ * the time is that clock plus the saved offset: set at each boot (load_island) and kept in step while playing
+ * (the game's count can stop while a menu is open, and it runs a little slow: the GBA makes 59.73 frames
+ * a second). */
+int clock_now(void) { return (int) (*(volatile u32*) CFG->clock / 60 % DAY_SECS); }
+
+void set_clock(int secs) {
+    struct mod_vars* v = VARS;
+    int r = rtc_seconds();
+    *(volatile u32*) CFG->clock = (u32) secs * 60;
+    v->time_set = 1;
+    v->rtc_synced = r >= 0;
+    v->time_offset = r >= 0 ? (u32) (secs - r + DAY_SECS) % DAY_SECS : 0;
+}
+
+static void follow_rtc(void) {
+    struct mod_vars* v = VARS;
+    if (!v->rtc_synced || ++v->rtc_timer < 600) return;      /* every 10 s */
+    v->rtc_timer = 0;
+    int r = rtc_seconds();
+    if (r < 0) return;
+    int want = (int) ((r + v->time_offset) % DAY_SECS), now = clock_now(), d = want - now;
+    if (d > -2 && d < 2) return;
+    if (d > DAY_SECS / 2 || d < -DAY_SECS / 2) return;        /* across midnight: once the game has passed it */
+    *(volatile u32*) CFG->clock = (u32) want * 60;
 }
 
 static void new_day(void) {
@@ -242,6 +294,7 @@ void tick(void) {
     first_start_blackout();
     blackout_sound();
     flag_frame();
+    follow_rtc();
     if (++v->day_frame >= CFG->day_frames) {
         v->day_frame = 0;
         v->day++;

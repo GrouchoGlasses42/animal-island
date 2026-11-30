@@ -114,11 +114,18 @@ struct mod_vars {
     u8 setup_seen;           /* 0 = not checked yet, 1 = new game (setup pending), 2 = done this boot */
     u8 flag_ready;           /* (unused) */
     u16 boot_frames2;        /* frames the zoomed view has been up while the setup is pending */
+    u8 time_set;             /* the player has set the time (saved; asked once on the first boot otherwise) */
+    u8 rtc_synced;           /* the time follows the cartridge clock: time = clock + time_offset (saved) */
+    u16 rtc_timer;           /* frames to the next check against the cartridge clock */
+    u32 time_offset;         /* seconds (0..86399) added to the cartridge clock (saved) */
 };
 #define MOD_VARS_MAGIC 0x41495631  /* 'AIV1' */
 #define VARS ((struct mod_vars*) CFG->vars)
 
 void save_now(void);
+int rtc_seconds(void);                         /* rtc.c: cartridge clock, seconds since midnight, or -1 (none) */
+int clock_now(void);                           /* save.c: the game's time of day, seconds since midnight */
+void set_clock(int secs);                      /* save.c: set the game's time of day (and the clock offset) */
 void skip_title_next_boot(void);
 void editor_next_boot(void);                   /* restart into the flag's pattern editor */
 void flag_frame(void);                         /* inventory.c: the flag shows its design (per frame) */

@@ -84,6 +84,7 @@
                  aspect-ratio: 3 / 2; background: #000; }
   .gallery figcaption { font-size: .88rem; color: var(--muted); margin-top: 7px; }
   .gallery figcaption b { color: var(--ink); }
+  .prose p, .prose ul { margin: 0 0 8px; } .prose ul { padding-left: 20px; } .prose li { margin-bottom: 4px; }
   footer a { color: inherit; }
   footer { margin-top: 28px; color: var(--muted); font-size: .82rem; }
   [hidden] { display: none !important; }
@@ -146,7 +147,7 @@
       <button class="primary" id="build" disabled>Build the ROM</button>
       <div class="progress" id="progress" aria-live="polite"><span class="spinner"></span><span id="progress-text">The builder loads…</span></div>
     </div>
-    <p class="hint">When you start a new game, you select the island layout and your islander on the Game Boy Advance.</p>
+    <p class="hint">When you start a new game, you select the island layout and your islander on the Game Boy Advance. Then you set the time.</p>
     <div class="result" id="result" aria-live="polite">
       <a class="primary" id="download" download="Animal Island.gba">Download Animal Island.gba</a>
       <p class="hint" id="result-text"></p>
@@ -183,9 +184,23 @@
       <dt>Your house</dt><dd>Press <kbd>A</kbd> on your house to see your collection and to sell spare finds.</dd>
       <dt>The flag</dt><dd>Press <kbd>A</kbd> on the flag to draw the flag of your island.</dd>
       <dt><kbd>START</kbd></dt><dd>Save and go back to the title screen.</dd>
+      <dt><kbd>SELECT</kbd></dt><dd>Set the clock.</dd>
       <dt><kbd>L</kbd>+<kbd>R</kbd></dt><dd>To delete your save, hold <kbd>L</kbd>+<kbd>R</kbd> on the title screen and press <kbd>A</kbd>.</dd>
     </dl>
     <p class="hint">The ROM operates in GBA emulators and on flash carts with SRAM saves.</p>
+  </section>
+
+  <section class="card prose" aria-labelledby="h-time">
+    <h2 id="h-time">Time of day</h2>
+    <p>The island changes with the time of day. When you start a new game, the game asks the time.</p>
+    <ul>
+      <li>If your emulator or cartridge has a real-time clock (RTC), the time follows that clock, also when the game
+          is off. The game only reads the clock. It does not change the clock.</li>
+      <li>If there is no clock, the time goes forward only while you play.</li>
+      <li>In mGBA, the clock is off for this ROM. To use it, open Tools &gt; Game Overrides and select
+          “Realtime clock”.</li>
+      <li>The GBA core of the Analogue Pocket has no clock. On the Pocket, the time goes forward only while you play.</li>
+    </ul>
   </section>
 
   <footer>

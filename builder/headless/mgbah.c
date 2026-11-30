@@ -15,6 +15,8 @@
 #include <mgba/internal/arm/isa-inlines.h>
 #include <mgba-util/vfs.h>
 #include <mgba/core/log.h>
+#include <mgba/internal/gba/gba.h>
+#include <mgba/internal/gba/overrides.h>
 #include <stdarg.h>
 static void _nolog(struct mLogger* l, int c, enum mLogLevel lv, const char* f, va_list a) { (void) l; (void) c; (void) lv; (void) f; (void) a; }
 static struct mLogger nullLogger = { .log = _nolog };
@@ -61,6 +63,14 @@ int main(void) {
 				if (!bvf || !core->loadBIOS(core, bvf, 0)) { puts("ERR bios"); continue; }
 			}
 			core->reset(core);
+			const char* rtc = getenv("MGBAH_RTC");             /* unix seconds: a cartridge clock starting then */
+			if (rtc && *rtc) {
+				struct GBACartridgeOverride ov = { .savetype = SAVEDATA_AUTODETECT, .hardware = HW_RTC,
+				                                   .idleLoop = IDLE_LOOP_NONE };
+				GBAOverrideApply(core->board, &ov);
+				core->rtc.override = RTC_FAKE_EPOCH;
+				core->rtc.value = (int64_t) strtoll(rtc, NULL, 10) * 1000;
+			}
 			puts("OK");
 		} else if (!strcmp(cmd, "frames")) {
 			int n = 1; sscanf(line, "%*s %d", &n);

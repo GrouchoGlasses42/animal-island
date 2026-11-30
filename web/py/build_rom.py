@@ -162,6 +162,9 @@ HOOKS_S = r"""
     .section .text
     .global _start
 _start:                                 @ ROM entry (header branches here)
+    b 1f
+    .word 0, 0                          @ 0x080000C4-C9: the cartridge clock's GPIO port. Once the port is used,
+1:                                      @ these addresses may read as the port (or as 0 in mGBA), not as code
     ldr r0, =0x0E003FF1                 @ the flag's pattern editor requested?
     ldrb r0, [r0]
     cmp r0, #0xB6

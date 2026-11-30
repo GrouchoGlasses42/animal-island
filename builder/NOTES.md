@@ -221,6 +221,27 @@ to 0x02018000). Loader: state var 0x0300086E, state0 0x02018D68, real dispatcher
 - ROM is 1 MB: mod code 0x5000-0x20000, setup 0x64000, font 0x7C000, NNW loader 0x80000, NNW compressed program
   0xA0000, flag palettes 0xC0000, island compressed program 0xD0000.
 
+## Time of day and the cartridge clock (RTC)
+- The program counts frames since midnight at 0x03001B60 (60 a second, hour = /216000), starting from the island's
+  renew_time (+0x193C sec, min, hour). Each hour, 0x0201D538 copies 4 colours per hour from the table at
+  0x02034ECC into BG palettes 8/9 (1-4); BG0 (the loader's map: tile 0x3D6, solid colour 4 of palette 8) is
+  alpha-blended over everything at 6/16 + 16/16 (0x0201D934 sets BLDCNT 0x3E41 / BLDALPHA 0x1006 each frame).
+  It only adds light: night = the plain palettes, noon = +152/16*6 grey (the "washed out" look), 17-18 h red.
+- rtc.c reads a Seiko S-3511 on the GPIO port (0x080000C4 data, C6 direction, C8 read enable): status 0x63,
+  date/time 0x65 (7 BCD bytes). Read only, never set or reset (a flash cart's clock is shared). No clock = the
+  addresses read as ROM = never a valid date (month/day 0 or not BCD) -> -1. Read enable goes back to 0 after
+  each read, and ROM 0xC4-0xCB holds no code (`_start` branches over it): once the port has been used, mGBA reads
+  those addresses as 0, which broke the restart into the editor.
+- Save: +0x48 'TIME', +0x4C offset (s, 0..86399), +0x50 bit 0 = follows the clock. Time = clock + offset, set in
+  load_island (before the program reads renew_time) and every 10 s in tick (follow_rtc; not across midnight).
+  A save set without a clock adopts the first clock it sees (offset = saved time - clock).
+- "What time is it?" (ask_time): after "Start a new game?" (B back), once on the first boot of an older save
+  (no B), and on SELECT in the game (B cancels). Only 24 glyph tiles (OBJ 0x3E8-0x3FF): the digits use the Bells
+  digits, the hint is short.
+- Where a clock exists: mGBA only with Tools > Game Overrides > Realtime clock (its auto list is by game code, and
+  those entries force a save type); flash carts with a clock; not the Pocket's openFPGA GBA core.
+- Test: `MGBAH_RTC=<unix seconds>` in the harness (mGBA HW_RTC override, fake clock from that time; use TZ=UTC).
+
 ## Real hardware / real BIOS
 - Restarts (save -> title, setup -> island, flag editor in/out, delete) are RegisterRamReset(0xFF) + SoftReset.
   The Analogue Pocket's GBA core runs the official BIOS (/Assets/gba/common/gba_bios.bin is required), and the

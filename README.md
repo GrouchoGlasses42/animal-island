@@ -45,7 +45,15 @@ The builder makes the ROM from the minigame on your disc. It makes these changes
   - All the items that your islander catches or finds go into the collection. Find all 17 special items to
     complete it.
   - You can sell spare items for Bells. Press A on a bag of Bells on the ground to collect it.
-- **Time**
+- **Time of day**
+  - When you start a new game, the game asks the time.
+  - If your emulator or cartridge has a real-time clock (RTC), the time of day follows that clock, also when
+    the game is off. The game only reads the clock. It does not change the clock.
+  - If there is no clock, the time of day goes forward only while you play.
+  - Press SELECT to change the time.
+  - In mGBA, the clock is off for this ROM. To use it, open Tools > Game Overrides and select "Realtime clock".
+  - The GBA core of the Analogue Pocket has no clock. On the Pocket, the time goes forward only while you play.
+- **Tree growth**
   - Trees grow each day. One day is a few minutes of play. You can set this time.
 - **Saves**
   - Press START to save to SRAM. The game then goes back to the title screen.

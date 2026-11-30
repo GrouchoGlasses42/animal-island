@@ -546,6 +546,50 @@ static int confirm(const char* q) {
     return yes;
 }
 
+/* "What time is it?": hours and minutes (24-hour clock), the field being set blinks. Up/Down change it (held:
+ * repeats), Left/Right switch fields, A accepts. B returns -1 when `can_cancel`. Returns seconds since midnight. */
+static int ask_time(int secs, int can_cancel) {
+    u16* oam = LOG_OAM;
+    int h = secs / 3600 % 24, m = secs / 60 % 60, field = 0, held_for = 0, blink = 0, result = -1;
+    menu_begin();
+    u16 prev = keys();
+    for (;;) {
+        int slot = 1, tile = CFG->name_tile_base, i;
+        int digit[4] = { h / 10, h % 10, m / 10, m % 10 }, hide = (blink & 31) >= 22;
+        blank_oam(oam);
+        glyph_cache_reset();
+        /* (24 glyph tiles in all: the digits use the Bells digits instead, and the hints stay short) */
+        slot += draw_text(oam, slot, &tile, 72, 50, "What time is it?");
+        for (i = 0; i < 4; i++)
+            if (!(hide && i / 2 == field)) slot += draw_number(oam, slot, 111 + 6 * i + (i >= 2 ? 6 : 0), 72, digit[i]);
+        slot += draw_text(oam, slot, &tile, 117, 72, ":");
+        slot += draw_text(oam, slot, &tile, can_cancel ? 51 : 78, 96, can_cancel ? "Up/Down   A OK   B back" : "Up/Down   A OK");
+        present();
+        blink++;
+        u16 k = keys(), pressed = k & ~prev;
+        prev = k;
+        held_for = (k & (KEY_UP | KEY_DOWN)) ? held_for + 1 : 0;
+        int step = (pressed & KEY_UP) ? 1 : (pressed & KEY_DOWN) ? -1 : 0;
+        if (!step && held_for > 18 && (held_for & 3) == 0) step = (k & KEY_UP) ? 1 : -1;
+        if (step) {
+            if (field == 0) h = (h + step + 24) % 24; else m = (m + step + 60) % 60;
+            blink = 0;
+            ((sound_fn_t) CFG->sound_fn)(SND_MOVE);
+        }
+        if (pressed & (KEY_LEFT | KEY_RIGHT)) { field ^= 1; blink = 0; ((sound_fn_t) CFG->sound_fn)(SND_MOVE); }
+        if (pressed & KEY_A) { result = h * 3600 + m * 60; break; }
+        if ((pressed & KEY_B) && can_cancel) break;
+    }
+    menu_end();
+    return result;
+}
+
+/* the time the dialog starts from: the cartridge clock (likely right) on a first setting, else the game's time */
+static int time_guess(void) {
+    int r = VARS->time_set ? -1 : rtc_seconds();
+    return r >= 0 ? r : clock_now();
+}
+
 /* START: save and go back to the title screen. The restart is a clean power-on as far as the loader and
  * program can tell: RAM, VRAM and I/O cleared like the BIOS does at boot (RegisterRamReset 0xFF; the
  * sound engine relies on it), SOUNDBIAS back to its boot value 0x200, then SoftReset into the ROM entry:
@@ -817,7 +861,10 @@ static void setup_open(void) {
         }
         if (pressed & KEY_A) {                                 /* the island dims behind the question */
             fade(0, 8);
-            if (confirm("Start a new game on this island?")) break;
+            if (confirm("Start a new game on this island?")) {
+                int t = ask_time(time_guess(), 1);
+                if (t >= 0) { set_clock(t); break; }
+            }
             fade(8, 0);
         }
     }
@@ -908,7 +955,11 @@ static void boot_check(u8* cur) {
             v->setup_seen = 2;
             return;
         }
-        if (save_exists()) { v->setup_seen = 2; return; }
+        if (save_exists()) {
+            v->setup_seen = 2;
+            if (!v->time_set) set_clock(ask_time(time_guess(), 0));   /* a save from before the clock: ask once */
+            return;
+        }
         v->setup_seen = 1;                                          /* new game */
         first_start_blackout();
     }
@@ -993,7 +1044,12 @@ void input_hook(void) {
     /* a Bell bag picked up with A goes straight into the Bells */
     if (cur[CUR_STATE] == CUR_STATE_HOLDING && bag_value(*(u16*) (cur + CUR_ITEM)) && collect(*(u16*) (cur + CUR_ITEM)))
         clear_hand(cur);
-    held[1] &= ~KEY_SELECT;                                      /* (SELECT has no use) */
+    if (held[1] & KEY_SELECT) {                                  /* SELECT: set the clock */
+        held[1] &= ~KEY_SELECT;
+        if (cur[CUR_STATE] == CUR_STATE_HOLDING) ((sound_fn_t) CFG->sound_fn)(SND_ERR);
+        else { int t = ask_time(clock_now(), 1); if (t >= 0) set_clock(t); }
+        return;
+    }
     /* A on the flag: edit its design in the pattern editor (saved first; it comes back to the island) */
     if ((held[1] & KEY_A) && cur[CUR_STATE] == CUR_STATE_IDLE && on_flag(*(int*) cur >> 8, *(int*) (cur + 4) >> 8)) {
         held[1] &= ~KEY_A;
