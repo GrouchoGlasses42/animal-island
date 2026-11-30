@@ -243,13 +243,19 @@ static int coll_kind(u16 item) {
 }
 
 /* Bury tab: the configured fruit, then every find the player owns more than one of (one always stays) */
+/* the special finds in display order, grouped by icon: the furniture leaves, the treasure chests (K.K. song,
+ * carpets, wallpapers, shirts), then the others (NES game, fossil, gyroid, umbrella, flower seeds, trash) */
+static const u8 COLL_ORDER[COLL_GOAL] = { 0, 1, 2, 4, 6, 9, 10, 11, 12, 13, 14, 3, 5, 7, 8, 16, 17 };
+
 static int bury_list(u16* items, u16* over) {
-    int n = 0, k;
+    int n = 0, k, i;
     for (k = 0; k < (int) CFG->bury_count && n < INV_MAX_ITEMS; k++) {
         items[n] = CFG->bury_items[k]; over[n] = CFG->bury_override[k]; n++;
     }
-    for (k = 0; k < COLL_KINDS && n < INV_MAX_ITEMS; k++)
-        if (k != COLL_HOLE && VARS->counts[k] >= 2) { items[n] = (u16) (COLL_FIRST + k); over[n] = 0; n++; }
+    for (i = 0; i < COLL_GOAL && n < INV_MAX_ITEMS; i++) {
+        k = COLL_ORDER[i];
+        if (VARS->counts[k] >= 2) { items[n] = (u16) (COLL_FIRST + k); over[n] = 0; n++; }
+    }
     return n;
 }
 
@@ -445,7 +451,7 @@ void collection_open(void) {
     int i, sel = 0;
     /* the 17 collectibles, in code order without the hole */
     int kinds[COLL_KINDS], nk = 0;
-    for (i = 0; i < COLL_KINDS; i++) if (i != COLL_HOLE) kinds[nk++] = i;
+    for (i = 0; i < COLL_GOAL; i++) kinds[nk++] = COLL_ORDER[i];
 
     menu_begin();
     u16 hand_attr2 = (u16) CFG->hand_attr2;
@@ -819,7 +825,8 @@ static void text_n(u16* oam, int* slot, int* tile, int x, int y, const u8* s, in
 
 static void setup_open(void) {
     u16* oam = LOG_OAM;
-    int row = 0, layout = CFG->def_left * 4 + CFG->def_right, npc = CFG->def_islander, nn = CFG->n_islanders;
+    int row = 0, layout = 0, npc = CFG->def_islander, nn = CFG->n_islanders;   /* (from island 1; the islander:
+                                                                                 the build's suggestion) */
     int drawn_layout = -1, drawn_npc = -1, idle = 99, fade_in = 0;
     IN_SETUP = 1;
     menu_begin();
