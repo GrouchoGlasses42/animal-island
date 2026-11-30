@@ -157,6 +157,11 @@ LIT_IO_BASE = 0x0201833C       # literal: shadow register base
 LIT_DISPCNT_OFF = 0x0201834C   # literal: offset of the DISPCNT shadow from the base
 ZOOM_B_SIG = bytes.fromhex("1420" "09f0b0f8" "09f066f8")  # movs r0,#20; bl sound; bl ...
 
+# Game code in the header. FPGA cores (MiSTer GBA, the mincer-ray openFPGA GBA core for the Pocket) switch the
+# cartridge clock (RTC) on by the first 3 letters: "BKA" is on their RTC list with no other quirk. Emulators and
+# flash carts look up the full code: "BKAP" is no real game (the real one is BKAJ), so they detect the SRAM save.
+GAME_CODE = b"BKAP"
+
 HOOKS_S = r"""
     .arm
     .section .text
@@ -790,6 +795,7 @@ def build(ldr_mb, prg_mb, island, inventory=(), day_minutes=3, bury=(), golden_p
     rom = bytearray(ROM_SIZE)
     rom[0:0xC0] = ldr_mb[0:0xC0]                                 # logo, title, codes from the original
     rom[0:4] = struct.pack("<I", 0xEA000000 | ((OFF_CODE - 8) // 4))  # b _start
+    rom[0xAC:0xB0] = GAME_CODE
     rom[0xBD] = (-(sum(rom[0xA0:0xBD]) + 0x19)) & 0xFF           # header complement check
     rom[OFF_CODE:OFF_CODE + len(code)] = code
     rom[OFF_ISLAND:OFF_ISLAND + len(island)] = island

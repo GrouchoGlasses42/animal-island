@@ -238,8 +238,12 @@ to 0x02018000). Loader: state var 0x0300086E, state0 0x02018D68, real dispatcher
 - "What time is it?" (ask_time): after "Start a new game?" (B back), once on the first boot of an older save
   (no B), and on SELECT in the game (B cancels). Only 24 glyph tiles (OBJ 0x3E8-0x3FF): the digits use the Bells
   digits, the hint is short.
-- Where a clock exists: mGBA only with Tools > Game Overrides > Realtime clock (its auto list is by game code, and
-  those entries force a save type); flash carts with a clock; not the Pocket's openFPGA GBA core.
+- Where a clock exists: mGBA only with Tools > Game Overrides > Realtime clock (its auto list is by full game code,
+  and those entries force a save type); flash carts with a clock; the mincer-ray openFPGA GBA core for the Pocket
+  (and the MiSTer GBA core it is ported from) by the first 3 letters of the game code (cart_quirks.sv: BPE, AXV,
+  AXP, BKA, BR4 = RTC). So the header code is GAME_CODE "BKAP": "BKA" switches the clock on there, and no
+  emulator or flash cart database knows "BKAP" (the real game is BKAJ: FLASH1M in mGBA), so SRAM is detected.
+  Before, the code was the loader's own "AGBJ". The Spiritualized Pocket core has no RTC.
 - Test: `MGBAH_RTC=<unix seconds>` in the harness (mGBA HW_RTC override, fake clock from that time; use TZ=UTC).
 
 ## Real hardware / real BIOS

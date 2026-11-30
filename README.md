@@ -52,7 +52,8 @@ The builder makes the ROM from the minigame on your disc. It makes these changes
   - If there is no clock, the time of day goes forward only while you play.
   - Press SELECT to change the time.
   - In mGBA, the clock is off for this ROM. To use it, open Tools > Game Overrides and select "Realtime clock".
-  - The GBA core of the Analogue Pocket has no clock. On the Pocket, the time goes forward only while you play.
+  - On the Analogue Pocket, the GBA core by mincer-ray (openFPGA) turns on the clock for this ROM. The older GBA
+    core by Spiritualized has no clock. With that core, the time goes forward only while you play.
 - **Tree growth**
   - Trees grow each day. One day is a few minutes of play. You can set this time.
 - **Saves**
