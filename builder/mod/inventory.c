@@ -265,7 +265,7 @@ static int draw_number(u16* oam, int slot, int x_right, int y, u32 value);
 static int draw_text(u16* oam, int slot, int* tile, int x, int y, const char* str);
 static void glyph_cache_reset(void);
 
-/* Bells, right-aligned at x_right: a bell, then the number ('@' is the font's bell) */
+/* Bells, right-aligned at x_right: a bag of Bells, then the number ('@' is the font's bag sign) */
 static int draw_bells(u16* oam, int slot, int* tile, int x_right, int y, u32 bells) {
     int used = draw_number(oam, slot, x_right, y, bells), w = 6;
     for (u32 b = bells; b >= 10; b /= 10) w += 6;
