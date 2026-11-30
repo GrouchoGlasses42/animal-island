@@ -3,7 +3,9 @@
  * SRAM (32 KB, byte access only) holds two save slots; each save goes to the slot not holding
  * the newest data, so a power cut mid-write never loses both.
  *   slot: magic 'AIS3' | seq | checksum | day | day_frame | bells | unlocked | reserved | counts[18] |
- *         +0x48 'TIME' | +0x4C clock offset | +0x50 flags (bit 0: the time follows the cartridge clock) | island
+ *         +0x48 'TIME' | +0x4C clock offset | +0x50 flags (bit 0: the time follows the cartridge clock,
+ *         bit 1: +0x54 holds a date) |
+ *         +0x54 the date of the last growth step (calendar growth) | island
  * The island is the game's live island buffer, with the current time of day written back into
  * its renew_time so the clock carries on after a reload. Saving only happens on START (input_hook),
  * which then returns to the title screen; there is no autosave.
@@ -17,6 +19,8 @@
 #define TIME_OFF 0x48               /* 'TIME' once the player has set the time, then offset and flags */
 #define TIME_MAGIC 0x454D4954       /* 'TIME' */
 #define DAY_SECS 86400
+
+static int game_day(void);
 
 struct slot_hdr { u32 magic, seq, sum, day, day_frame, reserved[3]; };
 
@@ -150,12 +154,24 @@ static void vars_init(void) {
         v->time_set = sram_read32(base + TIME_OFF) == TIME_MAGIC;
         v->time_offset = v->time_set ? sram_read32(base + TIME_OFF + 4) % DAY_SECS : 0;
         v->rtc_synced = v->time_set && (SRAM[base + TIME_OFF + 8] & 1);
+        v->last_day_ok = v->time_set && (SRAM[base + TIME_OFF + 8] & 2);
+        v->last_day = v->last_day_ok ? sram_read32(base + TIME_OFF + 12) : 0;
     } else {
         v->seq = 0; v->last_sum = 0; v->day = 0; v->day_frame = 0; v->bells = CFG->start_bells; v->unlocked = 0;
         for (int i = 0; i < COLL_KINDS; i++) v->counts[i] = 0;
-        v->time_set = 0; v->time_offset = 0; v->rtc_synced = 0;
+        v->time_set = 0; v->time_offset = 0; v->rtc_synced = 0; v->last_day = 0; v->last_day_ok = 0;
     }
     v->rtc_timer = 0;
+    v->last_secs = -1;
+    v->pending_days = 0;
+    if (!CFG->day_frames) {                           /* calendar growth: the days that passed while off */
+        int today = game_day();
+        if (today >= 0) {
+            int gone = today - (int) v->last_day;
+            if (v->last_day_ok && gone > 0) v->pending_days = gone > 7 ? 7 : (u8) gone;   /* (7: sapling to fruit) */
+            v->last_day = (u32) today; v->last_day_ok = 1;
+        }
+    }
     v->dig_timer = 0xFFFF;
     v->hand_src = 0; v->hand_paid = 0;
     v->boot_frames = 0; v->setup_seen = 0; v->flag_sum = 0;
@@ -190,7 +206,8 @@ void save_now(void) {
     for (i = 0; i < COLL_KINDS; i++) { SRAM[base + COLL_OFF + 2 * i] = v->counts[i]; SRAM[base + COLL_OFF + 2 * i + 1] = v->counts[i] >> 8; }
     sram_write32(base + TIME_OFF, v->time_set ? TIME_MAGIC : 0);
     sram_write32(base + TIME_OFF + 4, v->time_offset);
-    SRAM[base + TIME_OFF + 8] = v->rtc_synced;
+    SRAM[base + TIME_OFF + 8] = (u8) (v->rtc_synced | v->last_day_ok << 1);
+    sram_write32(base + TIME_OFF + 12, v->last_day);
     sram_write32(base, SAVE_MAGIC);                         /* commit */
     v->last_sum = sum;
 }
@@ -201,6 +218,13 @@ void save_now(void) {
  * (the game's count can stop while a menu is open, and it runs a little slow: the GBA makes 59.73 frames
  * a second). */
 int clock_now(void) { return (int) (*(volatile u32*) CFG->clock / 60 % DAY_SECS); }
+
+/* the game's date (days since 2000-01-01) from the cartridge clock, or -1 (no clock followed) */
+static int game_day(void) {
+    struct mod_vars* v = VARS;
+    int days, r = v->rtc_synced ? rtc_read(&days) : -1;
+    return r >= 0 ? days + (int) ((r + v->time_offset) / DAY_SECS) : -1;
+}
 
 /* the time of day for display: the cartridge clock when the game follows one (it runs on while a menu is open) */
 int time_now(void) {
@@ -216,6 +240,9 @@ void set_clock(int secs) {
     v->time_set = 1;
     v->rtc_synced = r >= 0;
     v->time_offset = r >= 0 ? (u32) (secs - r + DAY_SECS) % DAY_SECS : 0;
+    v->last_secs = -1;                                        /* (a new time is not a new day) */
+    int today = game_day();
+    if (today >= 0) { v->last_day = (u32) today; v->last_day_ok = 1; }
 }
 
 static void follow_rtc(void) {
@@ -232,6 +259,24 @@ static void follow_rtc(void) {
 
 static void new_day(void) {
     grow_day();
+}
+
+/* Calendar growth (day length 0, the GameCube's way): one step each time the game's clock passes midnight, and
+ * on boot one per day that passed while the game was off (with a cartridge clock), one per frame. */
+static void calendar_tick(void) {
+    struct mod_vars* v = VARS;
+    int now = clock_now();
+    if (v->last_secs >= 0 && now + 60 < v->last_secs) {      /* midnight */
+        int today = game_day();
+        if (today >= 0) { v->last_day = (u32) today; v->last_day_ok = 1; }
+        if (v->pending_days < 7) v->pending_days++;
+    }
+    v->last_secs = now;
+    if (v->pending_days && v->boot_frames > 120 && NEW_GAME == 0) {
+        v->pending_days--;
+        v->day++;
+        new_day();
+    }
 }
 
 #define ACT_WALK 3
@@ -302,7 +347,8 @@ void tick(void) {
     blackout_sound();
     flag_frame();
     follow_rtc();
-    if (++v->day_frame >= CFG->day_frames) {
+    if (!CFG->day_frames) calendar_tick();
+    else if (++v->day_frame >= CFG->day_frames) {
         v->day_frame = 0;
         v->day++;
         new_day();

@@ -24,7 +24,8 @@ def open_disc(path):
 DEFAULTS = dict(lang="Eng", seed=0, left=None, right=None, islander=None, grass=None, weather=None,
                 inventory="rod,axe,net,shovel,golden_rod,golden_axe,golden_net,golden_shovel,apple,cherry,pear,peach,orange,coconut",
                 bury="coconut,apple,orange,peach,pear,cherry", ground_items="", day_minutes=3, golden_price=10000,
-                fruit_price=500, start_bells=1000, island_name="Island", town_name="Town")
+                fruit_price=500, start_bells=1000, island_name="Island", town_name="Town",
+                fly_wait=5, fly_random=0, fly_fast=True)
 
 
 def make(disc, **opts):
@@ -47,7 +48,8 @@ def make(disc, **opts):
     inv = [ITEMS[x] for x in o["inventory"].split(",") if x]
     bury = [ITEMS[x] for x in o["bury"].split(",") if x]
     rom = build(dd.ldr, dd.prg, isl, inv, o["day_minutes"], bury, o["golden_price"], o["fruit_price"], o["start_bells"],
-                setup=setup_blob(dd), defaults=(left, right, islander), nnw=(dd.nnw_ldr, dd.nnw_prg))
+                setup=setup_blob(dd), defaults=(left, right, islander), nnw=(dd.nnw_ldr, dd.nnw_prg),
+                fly=dict(wait=o["fly_wait"], random=o["fly_random"], fast=o["fly_fast"]))
     return rom, dict(left=left, right=right, islander=islander, islander_name=islander_names(dd)[islander])
 
 
@@ -62,7 +64,15 @@ def main():
     ap.add_argument("--bury", default=DEFAULTS["bury"],
                     help="fruit in the inventory's Bury tab (plants its tree); spare finds are added in game")
     ap.add_argument("--ground-items", default="", help="items dropped in front of the islander's house")
-    ap.add_argument("--day-minutes", type=float, default=DEFAULTS["day_minutes"], help="minutes of play per growth day")
+    ap.add_argument("--day-minutes", type=float, default=DEFAULTS["day_minutes"],
+                    help="minutes of play per tree growth step (7 steps from sapling to fruit); 1440 or more = one step "
+                         "each day of the game's clock, like the GameCube game")
+    ap.add_argument("--fly-wait", type=float, default=DEFAULTS["fly_wait"],
+                    help="seconds before the next flying object, after the previous one has gone (original: 180)")
+    ap.add_argument("--fly-random", type=float, default=DEFAULTS["fly_random"],
+                    help="up to this many seconds more, at random (original: 180)")
+    ap.add_argument("--fly-fast", action=argparse.BooleanOptionalAction, default=DEFAULTS["fly_fast"],
+                    help="flying objects cross 3x faster and are easier to catch (original: --no-fly-fast)")
     ap.add_argument("--golden-price", type=int, default=DEFAULTS["golden_price"], help="Bells to unlock each golden tool")
     ap.add_argument("--fruit-price", type=int, default=DEFAULTS["fruit_price"], help="Bells per fruit taken from the inventory")
     ap.add_argument("--start-bells", type=int, default=DEFAULTS["start_bells"], help="Bells in a new game")

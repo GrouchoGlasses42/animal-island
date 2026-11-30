@@ -33,6 +33,9 @@ static u16 keys(void) { return ~REG_KEYINPUT & 0x3FF; }
 #define SAVED_OAM_ ((const u16*) ((u8*) CFG->scratch + 0x800))
 #define KEEP_GAME_SPRITES (*(u8*) ((u8*) CFG->scratch + 0xC45))
 #define IN_SETUP (*(u8*) ((u8*) CFG->scratch + 0xC46))   /* prompts over the setup screen hide its text */
+/* Glyph tiles: OBJ 0x3E8-0x3FF (24) normally. The setup screen ends in a restart, so it may also use 0x3D3-0x3E7
+ * (borrowed icon tiles it does not show: 45 glyphs in all, enough for its longer header) */
+#define GLYPH_BASE (IN_SETUP ? 0x3D3 : CFG->name_tile_base)
 static int slot_free(const u16* o) {             /* disabled, or parked off screen */
     int y = o[0] & 0xFF, x = o[1] & 0x1FF;
     return (o[0] & 0x300) == 0x200 || (y >= 160 && y <= 192) || (x >= 240 && x <= 448);
@@ -314,7 +317,7 @@ void inventory_open(void) {
             built = tab;
         }
         blank_oam(oam);
-        int slot = 3 + INV_MAX_ITEMS, tile = CFG->name_tile_base;   /* free sprites after the icons */
+        int slot = 3 + INV_MAX_ITEMS, tile = GLYPH_BASE;   /* free sprites after the icons */
         glyph_cache_reset();
         slot += draw_clock(oam, slot, &tile, 12, 6, now);               /* time of day, top left */
         slot += draw_bells(oam, slot, &tile, 228, 6, VARS->bells);      /* Bells, top right */
@@ -394,11 +397,11 @@ static int draw_text(u16* oam, int slot, int* tile, int x, int y, const char* st
         u8 ch = (u8) *str & 0x7F;
         if (ch == ' ') continue;
         int t;
-        if (GLYPH_CACHE[ch]) t = CFG->name_tile_base + GLYPH_CACHE[ch] - 1;
+        if (GLYPH_CACHE[ch]) t = GLYPH_BASE + GLYPH_CACHE[ch] - 1;
         else {
             if (*tile >= 0x400) continue;                  /* out of borrowed tiles */
             t = (*tile)++;
-            GLYPH_CACHE[ch] = (u8) (t - CFG->name_tile_base + 1);
+            GLYPH_CACHE[ch] = (u8) (t - GLYPH_BASE + 1);
             volatile u16* dst = OBJ_VRAM + t * 16;
             const u16* src = (const u16*) (CFG->font_tiles + glyph_index((char) ch) * 32);
             for (int i = 0; i < 16; i++) dst[i] = src[i];
@@ -450,7 +453,7 @@ void collection_open(void) {
     u16 prev = 0;
     for (;;) {
         blank_oam(oam);
-        int slot = 0, tile = CFG->name_tile_base, have = 0;
+        int slot = 0, tile = GLYPH_BASE, have = 0;
         glyph_cache_reset();
         for (i = 0; i < nk; i++) if (v->counts[kinds[i]]) have++;
         slot += draw_text(oam, slot, &tile, (240 - 10 * 6) / 2, 6, "COLLECTION");
@@ -538,7 +541,7 @@ static int confirm(const char* q) {
     u16 hand = (u16) (CFG->hand_attr2 & ~0x0C00);
     u16 prev = keys();                                       /* START is still held */
     for (;;) {
-        int slot = 1, tile = CFG->name_tile_base;
+        int slot = 1, tile = GLYPH_BASE;
         blank_oam(oam);
         glyph_cache_reset();
         slot += draw_text(oam, slot, &tile, (240 - qlen * 6) / 2, 62, q);
@@ -565,7 +568,7 @@ static int ask_time(int secs, int can_cancel) {
     menu_begin();
     u16 prev = keys();
     for (;;) {
-        int slot = 1, tile = CFG->name_tile_base, i;
+        int slot = 1, tile = GLYPH_BASE, i;
         int digit[4] = { h / 10, h % 10, m / 10, m % 10 }, hide = (blink & 31) >= 22;
         blank_oam(oam);
         glyph_cache_reset();
@@ -823,7 +826,7 @@ static void setup_open(void) {
     u16 hand = (u16) (CFG->hand_attr2 & ~0x0C00);
     u16 prev = keys();
     for (;;) {
-        int slot = 4, tile = CFG->name_tile_base;
+        int slot = 4, tile = GLYPH_BASE;
         if (layout != drawn_layout && idle >= 12) {          /* (~1 s to draw: wait until browsing pauses) */
             if (drawn_layout >= 0) fade(0, 16); else { set_fade(16); blank_oam(oam); present(); }
             render_island(layout >> 2, layout & 3, npc); drawn_layout = layout; drawn_npc = -1;
@@ -838,7 +841,7 @@ static void setup_open(void) {
         if (npc != drawn_npc) { load_islander(npc); drawn_npc = npc; }
         blank_oam(oam);
         glyph_cache_reset();
-        slot += draw_text(oam, slot, &tile, 4, 2, "Choose your island");
+        slot += draw_text(oam, slot, &tile, 3, 2, "Choose your island - Press A to confirm");
         slot += draw_text(oam, slot, &tile, 40, 126, "Island");
         slot += draw_text(oam, slot, &tile, 124, 126, "<");
         slot += draw_number(oam, slot, 148, 126, layout + 1);
@@ -856,7 +859,6 @@ static void setup_open(void) {
             text_n(oam, &slot, &tile, 134, 144, rec + 8, 8);
             slot += draw_text(oam, slot, &tile, 184, 144, ">");
         }
-        slot += draw_text(oam, slot, &tile, 196, 126, "A ok");
         put_sprite(oam, 0, 108, row ? 140 : 122, hand);
         present();
         if (fade_in) { fade(16, 0); fade_in = 0; }

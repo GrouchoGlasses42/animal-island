@@ -246,6 +246,16 @@ to 0x02018000). Loader: state var 0x0300086E, state0 0x02018D68, real dispatcher
   Before, the code was the loader's own "AGBJ". The Spiritualized Pocket core has no RTC.
 - Test: `MGBAH_RTC=<unix seconds>` in the harness (mGBA HW_RTC override, fake clock from that time; use TZ=UTC).
 
+## Growth and flying-object options
+- `--day-minutes` (page: Tree growth): minutes of play per growth step (cfg day_frames). 1440 or more ->
+  day_frames 0 = calendar growth (save.c calendar_tick): one step when the game clock passes midnight; with a
+  followed RTC, on boot one step per date that passed while off (max 7, sapling to fruit), applied one per frame
+  after boot frame 120. The save keeps the date at +0x54 (flags bit 1 = valid; older saves start counting then).
+- Flying objects (patch_spawn_rate): countdown after one has gone = wait + (random 0-108) * mult frames, mult =
+  random_s * 60 / 108 (the original: 10800 + rand * 100 = 3-6 min). First one after max(wait, 30 s) (original
+  10800). `fly_fast` = the speed (24 -> 72) and catch range (16 -> 32 px) patches. Page preset "Original":
+  1440 / 180 s / 180 s / not fast; the other presets: 5 s / 0 / fast.
+
 ## Real hardware / real BIOS
 - Restarts (save -> title, setup -> island, flag editor in/out, delete) are RegisterRamReset(0xFF) + SoftReset.
   The Analogue Pocket's GBA core runs the official BIOS (/Assets/gba/common/gba_bios.bin is required), and the

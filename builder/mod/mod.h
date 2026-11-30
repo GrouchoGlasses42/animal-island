@@ -118,12 +118,18 @@ struct mod_vars {
     u8 rtc_synced;           /* the time follows the cartridge clock: time = clock + time_offset (saved) */
     u16 rtc_timer;           /* frames to the next check against the cartridge clock */
     u32 time_offset;         /* seconds (0..86399) added to the cartridge clock (saved) */
+    u32 last_day;            /* calendar growth: the game's date (days) when trees last grew (saved) */
+    int last_secs;           /* calendar growth: the time of day last frame (-1 = unknown) */
+    u8 pending_days;         /* calendar growth: growth steps still to apply (days passed while off) */
+    u8 last_day_ok;          /* last_day holds a date (saved: flags bit 1) */
+    u8 pad4[2];
 };
 #define MOD_VARS_MAGIC 0x41495631  /* 'AIV1' */
 #define VARS ((struct mod_vars*) CFG->vars)
 
 void save_now(void);
 int rtc_seconds(void);                         /* rtc.c: cartridge clock, seconds since midnight, or -1 (none) */
+int rtc_read(int* days);                       /* rtc.c: the same, and the date as days since 2000-01-01 */
 int time_now(void);                            /* save.c: the time of day to show (clock-aware) */
 int clock_now(void);                           /* save.c: the game's time of day, seconds since midnight */
 void set_clock(int secs);                      /* save.c: set the game's time of day (and the clock offset) */

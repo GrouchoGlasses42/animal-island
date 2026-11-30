@@ -51,10 +51,11 @@ static int bcd(u8 b, int lo, int hi) {             /* -1 if not BCD in [lo, hi] 
 }
 
 /* Seconds since midnight on the cartridge clock, or -1 if there is no clock. Without one, the port addresses
- * read as ROM, which never gives a valid date (month and day 1 or more, all fields BCD). */
-int rtc_seconds(void) {
+ * read as ROM, which never gives a valid date (month and day 1 or more, all fields BCD). `days` (if not 0) gets
+ * the date as days since 2000-01-01. */
+int rtc_read(int* days) {
     u8 st, d[7];
-    int i, h, m, s;
+    int i, h, m, s, y, mo, dd;
     GPIO_CTRL = 1;
     start(CMD_STATUS_READ); st = receive(); stop();
     start(CMD_DATETIME_READ);
@@ -66,5 +67,12 @@ int rtc_seconds(void) {
     if (st & STATUS_24H) h = bcd(d[4] & 0x3F, 0, 23);
     else { h = bcd(d[4] & 0x3F, 0, 11); if (h >= 0 && (d[4] & 0x80)) h += 12; }   /* 12-hour mode: bit 7 = PM */
     if (h < 0 || m < 0 || s < 0) return -1;
+    if (days) {                                    /* days since 2000-01-01 (civil calendar, March-based year) */
+        y = 2000 + bcd(d[0], 0, 99); mo = bcd(d[1], 1, 12); dd = bcd(d[2], 1, 31);
+        if (mo <= 2) { y--; mo += 12; }
+        *days = 365 * y + y / 4 - y / 100 + y / 400 + (153 * (mo - 3) + 2) / 5 + dd - 730426;
+    }
     return h * 3600 + m * 60 + s;
 }
+
+int rtc_seconds(void) { return rtc_read(0); }

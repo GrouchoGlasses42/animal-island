@@ -468,8 +468,11 @@ FISH_TABLE = 0x020338E4         # 64 record indices (u16)
 NET_TABLE = 0x02033B30          # groups of 5 (u16 type, u16 record)
 REC_FOSSIL, REC_KK, REC_SEEDS = 32, 35, 14   # record 14 (a flower nothing uses) becomes 'flower seeds'
 SPAWN_SITES = [(0x02022E30, 0x02022DF2), (0x020254D8, 0x020254B8)]   # (base literal, 'movs r1,#100')
-SPAWN_FRAMES = 5 * 60           # countdown after the previous one has gone (was 3-6 min)
-SPAWN_FIRST_FRAMES = 30 * 60    # first one after start-up (earlier ones keep the islander from coming out)
+# Flying objects. Original: first after 10800 frames (3 min); after one has gone, 10800 + (random 0-108) * 100
+# frames (3-6 min). Ours (default): 5 s after the previous one, no random part, the first after 30 s (earlier
+# ones keep the islander from coming out). The countdown is 16 bits: wait + random part <= 65535 frames.
+FLY_DEFAULT = dict(wait=5, random=0, fast=True)            # seconds, seconds, 3x faster + wider catch range
+FLY_ORIGINAL = dict(wait=180, random=180, fast=False)
 # flying objects: cross the island 3x faster (~25 s instead of ~80 s) so one comes by about every 30 s,
 # and the islander can catch from 32 px away instead of 16
 FLY_PATCHES = [(0x02020E08, "1820", "4820"),   # movs r0,#24 -> #72 (speed, left start)
@@ -574,18 +577,24 @@ def patch_no_sleep(prg):
 SPAWN_INIT_LIT = 0x02020CF8     # islander init: first countdown (10800)
 
 
-def patch_spawn_rate(prg):
+def patch_spawn_rate(prg, wait=FLY_DEFAULT["wait"], random=FLY_DEFAULT["random"], fast=FLY_DEFAULT["fast"]):
+    """wait: seconds after the previous flying object has gone; random: up to that many seconds more;
+    fast: they cross 3x faster and the islander catches them from 32 px. The first comes after max(wait, 30 s)."""
+    mult = round(random * 60 / 108)                      # extra = (random 0-108) * mult frames
+    wait_f = round(wait * 60)
+    assert 0 <= mult <= 255 and 0 <= wait_f and wait_f + 108 * mult <= 0xFFFF, "flying objects: wait too long"
     assert struct.unpack_from("<I", prg, SPAWN_INIT_LIT - EWRAM_CODE)[0] == 10800
-    struct.pack_into("<I", prg, SPAWN_INIT_LIT - EWRAM_CODE, SPAWN_FIRST_FRAMES)
-    for addr, old, new in FLY_PATCHES:
-        o = addr - EWRAM_CODE
-        assert prg[o:o + 2] == bytes.fromhex(old), hex(addr)
-        prg[o:o + 2] = bytes.fromhex(new)
+    struct.pack_into("<I", prg, SPAWN_INIT_LIT - EWRAM_CODE, max(wait_f, 30 * 60))
+    if fast:
+        for addr, old, new in FLY_PATCHES:
+            o = addr - EWRAM_CODE
+            assert prg[o:o + 2] == bytes.fromhex(old), hex(addr)
+            prg[o:o + 2] = bytes.fromhex(new)
     for lit, movs in SPAWN_SITES:
         assert struct.unpack_from("<I", prg, lit - EWRAM_CODE)[0] == 10800
-        struct.pack_into("<I", prg, lit - EWRAM_CODE, SPAWN_FRAMES)
-        assert prg[movs - EWRAM_CODE:movs - EWRAM_CODE + 2] == bytes.fromhex("6421")
-        prg[movs - EWRAM_CODE:movs - EWRAM_CODE + 2] = bytes.fromhex("0021")   # movs r1,#0: no random extra
+        struct.pack_into("<I", prg, lit - EWRAM_CODE, wait_f)
+        assert prg[movs - EWRAM_CODE:movs - EWRAM_CODE + 2] == bytes.fromhex("6421")   # movs r1,#100
+        prg[movs - EWRAM_CODE:movs - EWRAM_CODE + 2] = bytes([mult, 0x21])
 
 
 def patch_dig_surface(prg):
@@ -633,7 +642,7 @@ def inventory_config(prg, items, day_minutes=3, bury=(), golden_price=10000, fru
     cfg += struct.pack("<IIHHI", ROM + OFF_INV_ICONS, ROM + OFF_INV_ICONS + 0x200, ICON_TILE_BASE, ICON_PAL_SLOT,
                        io_base + KEYS_HELD_OFF)
     cfg += struct.pack("<5I", lit(LIT_ISLAND_PTR), io_base + 0x10, ROM + OFF_ISLAND,
-                       int(day_minutes * 60 * 60), MOD_VARS)
+                       0 if day_minutes >= 1440 else int(day_minutes * 60 * 60), MOD_VARS)   # 0: calendar days
     cfg += struct.pack("<2I", lit(LIT_ISLANDER), lit(LIT_LIVE_MAP))
     cfg += struct.pack("<3I", PRG_DROP_CHECK | 1, lit(LIT_HAND_OBJ), len(bury))
     cfg += struct.pack(f"<{INV_MAX_ITEMS}H", *pad(bury))
@@ -677,7 +686,7 @@ def inventory_code():
 
 
 def build(ldr_mb, prg_mb, island, inventory=(), day_minutes=3, bury=(), golden_price=10000, fruit_price=500,
-          start_bells=1000, setup=None, defaults=(0, 0, 0), nnw=None):
+          start_bells=1000, setup=None, defaults=(0, 0, 0), nnw=None, fly=None):
     assert len(island) == 0x3980
     ldr = bytearray(lz77_decompress(ldr_mb, 0x168))
     prg = bytearray(lz77_decompress(prg_mb, 0x168))
@@ -781,7 +790,7 @@ def build(ldr_mb, prg_mb, island, inventory=(), day_minutes=3, bury=(), golden_p
     add_hook(prg, VBLANK_CALL, VBLANK_FN, TRADE_PROMPT_FN, TRADE_PROMPT_FN + 16, msyms["vblank_hook"] | 1)
     patch_dig_surface(prg)
     patch_loot(prg)
-    patch_spawn_rate(prg)
+    patch_spawn_rate(prg, **(fly or {}))
     patch_no_sleep(prg)
     patch_no_trade(prg, ldr)
     n_isl = struct.unpack_from("<H", setup, 4)[0] if setup else 0

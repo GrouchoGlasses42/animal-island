@@ -55,7 +55,14 @@ The builder makes the ROM from the minigame on your disc. It makes these changes
   - On the Analogue Pocket, the GBA core by mincer-ray (openFPGA) turns on the clock for this ROM. The older GBA
     core by Spiritualized has no clock. With that core, the time goes forward only while you play.
 - **Tree growth**
-  - Trees grow each day. One day is a few minutes of play. You can set this time.
+  - A tree grows in 7 steps from sapling to fruit. By default, each step is a few minutes of play. You can set
+    this time.
+  - With the "Original" setting, a tree grows one step each day of the game clock, as in the GameCube game. If
+    the game follows a real-time clock, the trees also grow on the days when the game is off (7 steps at most).
+- **Flying objects**
+  - By default, a flying object comes approximately each 30 seconds. It flies 3 times faster than in the
+    original game and is easier to catch.
+  - With the "Original" setting, a flying object comes 3 to 6 minutes after the last one, at the original speed.
 - **Saves**
   - Press START to save to SRAM. The game then goes back to the title screen.
 - **Your flag**
@@ -84,7 +91,8 @@ To see all the options, type `python3 make_rom.py -h`. The options set these val
 
 - the prices
 - the Bells at the start
-- the length of a day
+- the time for each tree growth step (`--day-minutes`; 1440 = one step each day of the game clock)
+- the flying objects (`--fly-wait` and `--fly-random`: seconds; `--no-fly-fast`: the original speed)
 - the items in the bag
 - the grass pattern (`--grass 0|1|2`: triangles, squares, circles)
 - the seed (it sets only the island that the setup screen shows first)

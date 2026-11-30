@@ -44,7 +44,8 @@
   input:focus-visible, button:focus-visible, summary:focus-visible, .drop:focus-visible {
           outline: 3px solid color-mix(in srgb, var(--sea) 45%, transparent); outline-offset: 2px; }
 
-  .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .presets.grass { grid-template-columns: repeat(3, 1fr); }
   .presets label { border: 1px solid var(--line); border-radius: 11px; padding: 12px 14px; cursor: pointer;
                    display: block; }
   .presets input { position: absolute; opacity: 0; pointer-events: none; }
@@ -125,6 +126,7 @@
       <label><input type="radio" name="preset" value="relaxed"><b>Fast</b><small>You get many Bells. Golden tools have a low price. Trees grow quickly.</small></label>
       <label><input type="radio" name="preset" value="standard" checked><b>Standard</b><small>The balance from our tests. Each golden tool is approximately one hour of play.</small></label>
       <label><input type="radio" name="preset" value="slow"><b>Slow</b><small>You get few Bells. Each golden tool is many hours of play.</small></label>
+      <label><input type="radio" name="preset" value="original"><b>Original</b><small>Trees and flying objects as in the original game: trees grow one step each day, flying objects come every 3 to 6 minutes.</small></label>
     </div>
     <details>
       <summary>More settings</summary>
@@ -132,8 +134,16 @@
         <label class="field">Bells at the start <span>When you start a new game</span><input type="number" id="start_bells" min="0" max="999999" step="100"></label>
         <label class="field">Golden tool price <span>For each tool. You pay one time.</span><input type="number" id="golden_price" min="0" max="999999" step="500"></label>
         <label class="field">Fruit price <span>For each fruit that you take from the bag</span><input type="number" id="fruit_price" min="0" max="99999" step="50"></label>
-        <label class="field">Minutes for each day <span>Minutes of real time for one day of tree growth</span><input type="number" id="day_minutes" min="0.5" max="60" step="0.5"></label>
+        <label class="field">Tree growth <span>Minutes of play for each of the 7 growth steps. 1440 = one step each day (original).</span><input type="number" id="day_minutes" min="0.5" max="1440" step="0.5"></label>
       </div>
+      <fieldset>
+        <legend>Flying objects</legend>
+        <div class="grid">
+          <label class="field">Wait <span>Seconds before the next one, after the last one goes (original: 180)</span><input type="number" id="fly_wait" min="0" max="600" step="5"></label>
+          <label class="field">Random wait <span>Up to this many seconds more (original: 180)</span><input type="number" id="fly_random" min="0" max="450" step="5"></label>
+        </div>
+        <div class="checks" style="margin-top: 12px"><label><input type="checkbox" id="fly_fast"> Fast: they fly 3 times faster and are easier to catch (original: off)</label></div>
+      </fieldset>
       <fieldset>
         <legend>In your bag</legend>
         <div class="checks" id="inventory"></div>
@@ -215,9 +225,10 @@
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const PRESETS = {
-  relaxed:  { start_bells: 5000, golden_price: 4000,  fruit_price: 200,  day_minutes: 2 },
-  standard: { start_bells: 1000, golden_price: 10000, fruit_price: 500,  day_minutes: 3 },
-  slow:     { start_bells: 500,  golden_price: 30000, fruit_price: 1000, day_minutes: 6 },
+  relaxed:  { start_bells: 5000, golden_price: 4000,  fruit_price: 200,  day_minutes: 2,    fly_wait: 5,   fly_random: 0,   fly_fast: true },
+  standard: { start_bells: 1000, golden_price: 10000, fruit_price: 500,  day_minutes: 3,    fly_wait: 5,   fly_random: 0,   fly_fast: true },
+  slow:     { start_bells: 500,  golden_price: 30000, fruit_price: 1000, day_minutes: 6,    fly_wait: 5,   fly_random: 0,   fly_fast: true },
+  original: { start_bells: 1000, golden_price: 10000, fruit_price: 500,  day_minutes: 1440, fly_wait: 180, fly_random: 180, fly_fast: false },
 };
 const BAG = [
   ["net", "Net"], ["rod", "Fishing rod"], ["shovel", "Shovel"], ["axe", "Axe"],
@@ -229,7 +240,9 @@ const ORDER = ["rod", "axe", "net", "shovel", "golden_rod", "golden_axe", "golde
 
 $("inventory").innerHTML = BAG.map(([k, n]) =>
   `<label><input type="checkbox" value="${k}" checked> ${n}</label>`).join("");
-function applyPreset(name) { for (const [k, v] of Object.entries(PRESETS[name])) $(k).value = v; }
+function applyPreset(name) {
+  for (const [k, v] of Object.entries(PRESETS[name])) { if ($(k).type === "checkbox") $(k).checked = v; else $(k).value = v; }
+}
 document.querySelectorAll("input[name=preset]").forEach((r) => r.addEventListener("change", () => applyPreset(r.value)));
 applyPreset("standard");
 
@@ -294,6 +307,7 @@ function options() {
   return {
     start_bells: num("start_bells"), golden_price: num("golden_price"), fruit_price: num("fruit_price"),
     day_minutes: num("day_minutes"), inventory: ORDER.filter((k) => picked.has(k)).join(","), seed, grass,
+    fly_wait: num("fly_wait"), fly_random: num("fly_random"), fly_fast: $("fly_fast").checked,
   };
 }
 function build() {
