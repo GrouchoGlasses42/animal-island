@@ -23,9 +23,9 @@ def open_disc(path):
 
 DEFAULTS = dict(lang="Eng", seed=0, left=None, right=None, islander=None, grass=None, weather=None,
                 inventory="rod,axe,net,shovel,golden_rod,golden_axe,golden_net,golden_shovel,apple,cherry,pear,peach,orange,coconut",
-                bury="coconut,apple,orange,peach,pear,cherry", ground_items="", day_minutes=3, golden_price=10000,
+                bury="coconut,apple,orange,peach,pear,cherry", ground_items="", day_minutes=1440, golden_price=10000,
                 fruit_price=500, start_bells=1000, island_name="Island", town_name="Town",
-                fly_wait=5, fly_random=0, fly_fast=True)
+                fly_wait=180, fly_random=180, fly_fast=False)        # (the original game's growth and flying objects)
 
 
 def make(disc, **opts):
@@ -68,11 +68,11 @@ def main():
                     help="minutes of play per tree growth step (7 steps from sapling to fruit); 1440 or more = one step "
                          "each day of the game's clock, like the GameCube game")
     ap.add_argument("--fly-wait", type=float, default=DEFAULTS["fly_wait"],
-                    help="seconds before the next flying object, after the previous one has gone (original: 180)")
+                    help="seconds before the next flying object, after the previous one has gone (original, default: 180; page Fast/Standard/Slow: 5)")
     ap.add_argument("--fly-random", type=float, default=DEFAULTS["fly_random"],
-                    help="up to this many seconds more, at random (original: 180)")
+                    help="up to this many seconds more, at random (original, default: 180; Fast/Standard/Slow: 0)")
     ap.add_argument("--fly-fast", action=argparse.BooleanOptionalAction, default=DEFAULTS["fly_fast"],
-                    help="flying objects cross 3x faster and are easier to catch (original: --no-fly-fast)")
+                    help="flying objects cross 3x faster and are easier to catch (default: off, as in the original)")
     ap.add_argument("--golden-price", type=int, default=DEFAULTS["golden_price"], help="Bells to unlock each golden tool")
     ap.add_argument("--fruit-price", type=int, default=DEFAULTS["fruit_price"], help="Bells per fruit taken from the inventory")
     ap.add_argument("--start-bells", type=int, default=DEFAULTS["start_bells"], help="Bells in a new game")

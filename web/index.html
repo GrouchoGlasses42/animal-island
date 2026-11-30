@@ -124,9 +124,9 @@
     <h2 id="h-balance"><span class="step">3</span>Progress</h2>
     <div class="presets" role="radiogroup" aria-label="Progress">
       <label><input type="radio" name="preset" value="relaxed"><b>Fast</b><small>You get many Bells. Golden tools have a low price. Trees grow quickly.</small></label>
-      <label><input type="radio" name="preset" value="standard" checked><b>Standard</b><small>The balance from our tests. Each golden tool is approximately one hour of play.</small></label>
+      <label><input type="radio" name="preset" value="standard"><b>Standard</b><small>The balance from our tests. Each golden tool is approximately one hour of play.</small></label>
       <label><input type="radio" name="preset" value="slow"><b>Slow</b><small>You get few Bells. Each golden tool is many hours of play.</small></label>
-      <label><input type="radio" name="preset" value="original"><b>Original</b><small>Trees and flying objects as in the original game: trees grow one step each day, flying objects come every 3 to 6 minutes.</small></label>
+      <label><input type="radio" name="preset" value="original" checked><b>Original</b><small>For a relaxed game: play a little each day. As in the original game, trees grow one step each day and flying objects come each 3 to 6 minutes.</small></label>
     </div>
     <details>
       <summary>More settings</summary>
@@ -244,7 +244,7 @@ function applyPreset(name) {
   for (const [k, v] of Object.entries(PRESETS[name])) { if ($(k).type === "checkbox") $(k).checked = v; else $(k).value = v; }
 }
 document.querySelectorAll("input[name=preset]").forEach((r) => r.addEventListener("change", () => applyPreset(r.value)));
-applyPreset("standard");
+applyPreset("original");
 
 // --- worker ---
 const worker = new Worker("worker.js");

@@ -254,7 +254,8 @@ to 0x02018000). Loader: state var 0x0300086E, state0 0x02018D68, real dispatcher
 - Flying objects (patch_spawn_rate): countdown after one has gone = wait + (random 0-108) * mult frames, mult =
   random_s * 60 / 108 (the original: 10800 + rand * 100 = 3-6 min). First one after max(wait, 30 s) (original
   10800). `fly_fast` = the speed (24 -> 72) and catch range (16 -> 32 px) patches. Page preset "Original":
-  1440 / 180 s / 180 s / not fast; the other presets: 5 s / 0 / fast.
+  1440 / 180 s / 180 s / not fast (the default on the page and on the command line since 2026-11-30); the
+  other presets: 5 s / 0 / fast.
 
 ## Real hardware / real BIOS
 - Restarts (save -> title, setup -> island, flag editor in/out, delete) are RegisterRamReset(0xFF) + SoftReset.
