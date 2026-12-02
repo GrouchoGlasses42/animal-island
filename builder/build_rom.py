@@ -170,6 +170,28 @@ _start:                                 @ ROM entry (header branches here)
     b 1f
     .word 0, 0                          @ 0x080000C4-C9: the cartridge clock's GPIO port. Once the port is used,
 1:                                      @ these addresses may read as the port (or as 0 in mGBA), not as code
+    @ Start from clean RAM, as after the BIOS boot. A flash cart menu (EverDrive) can start the ROM with its
+    @ own data still in RAM, and the program expects zeroed variables (with leftovers in EWRAM it misplaces the
+    @ islander's house and the palm trees, or shows the 'can't use the GBA island' message).
+    mov r0, #0x04000000
+    mov r1, #0
+    str r1, [r0, #0x208]                @ IME = 0
+    strh r1, [r0, #0xBA]                @ DMA 0-3 off
+    strh r1, [r0, #0xC6]
+    strh r1, [r0, #0xD2]
+    strh r1, [r0, #0xDE]
+    msr cpsr_c, #0xD2                   @ the BIOS's stacks: IRQ, supervisor, system (IRQs masked meanwhile)
+    ldr sp, =0x03007FA0
+    msr cpsr_c, #0xD3
+    ldr sp, =0x03007FE0
+    msr cpsr_c, #0xDF
+    ldr sp, =0x03007F00                 @ (above the area RegisterRamReset clears)
+    mov r0, #0xFF
+    svc #0x010000                       @ RegisterRamReset: EWRAM, IWRAM, palette, VRAM, OAM, sound, I/O
+    mov r0, #0x04000000
+    mov r1, #0x200
+    strh r1, [r0, #0x88]                @ SOUNDBIAS: boot value
+    msr cpsr_c, #0x1F                   @ system mode, IRQs unmasked (IME stays 0 until the game sets it)
     ldr r0, =0x0E003FF1                 @ the flag's pattern editor requested?
     ldrb r0, [r0]
     cmp r0, #0xB6

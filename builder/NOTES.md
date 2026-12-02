@@ -268,6 +268,15 @@ to 0x02018000). Loader: state var 0x0300086E, state0 0x02018D68, real dispatcher
   replacement BIOS (gba_bios.vhd) don't use the caller's stack, so neither showed the hang.
 - The restarts also clear IE, acknowledge IF and stop all 4 DMAs first (an earlier guess at the same hang, made
   with the replacement BIOS: harmless, and it keeps a pending IRQ away from the cleared IRQ vector).
+- Cold boot from a flash cart menu: the official BIOS clears all RAM at power-on (and the GameCube's multiboot
+  always went through it), but a menu (EverDrive GBA) runs after that and can start the ROM with its own data
+  left in RAM. The program expects zeroed variables. With junk in EWRAM 0x02018000+ (loader/program area and
+  its variables) it showed "You can't use the Game Boy Advance island on the Nintendo GameCube island" instead
+  of the island, and a player (EverDrive GBA Pro) saw the islander's house in the sea and no palm trees after
+  each power-on with a save. Restarts were fine (they clear RAM). Fix: `_start` does what the BIOS boot leaves:
+  IME = 0, DMAs off, IRQ/SVC/SYS stacks 0x03007FA0/0x03007FE0/0x03007F00, RegisterRamReset(0xFF),
+  SOUNDBIAS = 0x200, system mode. Test: run to 0x08000000 (official BIOS), fill EWRAM and IWRAM below 0x03007E00
+  with random bytes, then continue (scratchpad garbage3.py).
 - Test with a real BIOS: `MGBAH_BIOS=path/to/gba_bios.bin` (the official dump, SHA-1 300c20df...3492, kept out of
   the repo; `out/pocket_bios.bin` is the core's replacement BIOS). Scripts must wait ~420 frames at power-on for
   the BIOS logo. Run restart tests with the official BIOS: it is the strictest.
