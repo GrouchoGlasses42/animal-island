@@ -166,6 +166,19 @@ Item info record (12 bytes at 0x0202F7E4 + type*12): +0 ground BG entry, +2 tree
 Hand/cursor object 0x03004B80: +0/+4 world 24.8, +0x10/+0x14 drop-check target px (the check also refuses river/water
 tiles, which are 0 / 0xFFF like free land), +0x1A held item, +0x1F state
 (1 idle, 3 holding); held-item sprite object 0x03004838.
+Taking an item from the bag (inventory.c `give`) fakes a pickup: it fills the hand and calls the game's held-item
+setup 0x02026388. That routine thinks the item came off tile +0x1E (CUR_TILE, in the acre of the cursor's x) and
+clears it (0x0201F648: item 0, item-layer BG 0x200; 0x020262C4 redraws the neighbours). +0x1E is only the last
+tile the player pressed A on, so after A on the islander's cottage (calling him out) or the player's house, the
+next tool from the bag deleted that house from the island (seen by players as "the house is in the sea" after a
+reload, the islander homeless). `give` now points +0x1E/+0x28/+0x29 at an empty tile in the cursor's acre (under
+the cursor if empty). Never tile 0 of the left acre: the holding handler (0x0202644C) drops the item when the
+halfword +0x28 (acre | from tile << 8) is 0, which is why, after power-on (+0x1E = 0), a first take from the bag
+used to vanish. `repair_island` (load_island) puts back houses / flag / boat / sign missing from a save's item
+map at their layout tiles. Repro: bot with the axe in its tool rotation (it calls the islander out with A on
+the cottage), or A on the cottage, then take a tool from the bag (scratchpad e2e.py).
+Palms disappear for an original reason: the islander chops them with the axe (palm -> 0x858 -> stump 0x73);
+the growth step removes stumps (world.c), so they only come back if the player plants coconuts (Bury tab).
 
 ## Island contents (island_gen.py)
 - Layout: `bg_data[0]` = left variant 0–3, `bg_data[1]` = right variant 0–3. The items are the templates

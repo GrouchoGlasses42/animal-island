@@ -165,6 +165,25 @@ int on_flag(int px, int py) {
 #define SETUP ((const u8*) CFG->setup_data)
 #define ISL_A 0xF20                        /* the islander record in the island */
 
+/* Saves made before the bag fix may have lost a house (or the flag, boat, sign) from the item map: taking an
+ * item from the bag cleared the tile last pressed with A. Put each missing one back at its layout's tile. */
+static int is_structure(u16 v) { return v == 0x5850 || v == 0x5851 || v == 0x584E || v == 0x584F || v == 0xA012; }
+
+void repair_island(u8* isl) {
+    int left = isl[0x1938], right = isl[0x1939], i, j;
+    if (left > 3 || right > 3) return;
+    u16* items = (u16*) (isl + 0x24);
+    for (i = 0; i < 512; i++) {
+        u16 v = i < 256 ? ((const u16*) (SETUP + 8 + left * 0x200))[i]
+                        : ((const u16*) (SETUP + 0x808 + right * 0x200))[i - 256];
+        if (!is_structure(v) || items[i] == v) continue;
+        for (j = 0; j < 512 && items[j] != v; j++) {}
+        if (j < 512) continue;                                     /* it is there, somewhere else */
+        items[i] = v;
+        ((u16*) (isl + 0x18F8))[(i >> 8) * 16 + ((i & 0xFF) >> 4)] &= ~(1 << (i & 15));   /* not buried */
+    }
+}
+
 void build_island(u8* isl, int left, int right, int islander) {
     const u8* rom = (const u8*) CFG->rom_island;
     const u8* rec = SETUP + 0x1008 + islander * 32;

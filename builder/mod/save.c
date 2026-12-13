@@ -117,7 +117,8 @@ int load_island(u8* dst) {
     if (s >= 0) {
         u32 base = s * SLOT_SIZE;
         for (i = 0; i < ISLAND_SIZE; i++) dst[i] = SRAM[base + HDR + i];
-        int r = sram_read32(base + TIME_OFF) == TIME_MAGIC ? rtc_seconds() : -1;
+        repair_island(dst);
+        int r =sram_read32(base + TIME_OFF) == TIME_MAGIC ? rtc_seconds() : -1;
         if (r >= 0) {                                 /* the time of day goes on from the cartridge clock */
             int t;
             if (SRAM[base + TIME_OFF + 8] & 1) t = (int) ((r + sram_read32(base + TIME_OFF + 4)) % DAY_SECS);

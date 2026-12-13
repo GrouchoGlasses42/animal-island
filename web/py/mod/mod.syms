@@ -1,8 +1,8 @@
-08007758 T editor_store
-08006a14 T input_hook
+08007828 T editor_store
+08006ae4 T input_hook
 08005000 T inventory_open
-0800782c T load_island
-080076c4 T prepare_editor
-08007964 T save_now
-08007c34 T tick
-08006748 T vblank_hook
+080078fc T load_island
+08007794 T prepare_editor
+08007a3c T save_now
+08007d0c T tick
+08006818 T vblank_hook

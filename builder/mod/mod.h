@@ -158,6 +158,7 @@ int find_free_near(int x, int z, int* ox, int* oz);
 void set_tile(int x, int z, u16 item);         /* change a tile's item, keeping tree objects in step */
 void grow_day(void);
 void build_island(u8* isl, int left, int right, int islander);
+void repair_island(u8* isl);                    /* put back houses/flag/boat/sign lost from the item map */
 int on_player_house(int px, int py);
 int on_flag(int px, int py);
 void first_start_blackout(void);               /* inventory.c: new game, keep the screen black */

@@ -173,15 +173,37 @@ static u16 item_icon(u16 item, int* type_out) {
 static u16 icon_attr(u16 g) { return (u16) ((g & 0x3FF) | (g & 0xF000)); }
 
 /* ---- inventory (B) ----------------------------------------------------------------------- */
+/* The game's held-item setup thinks the item was just picked up from tile CUR_TILE (in the acre the cursor is
+ * in), and clears that tile. CUR_TILE is only the last tile the player pressed A on: after A on the islander's
+ * cottage (to call him out) or on the player's house, taking a tool from the bag deleted the house from the
+ * island. So point it at a tile that has no item: the one under the cursor, else the nearest in the acre.
+ * Never tile 0 of the left acre: the game drops the held item when (acre | from tile << 8) is 0 (after power-on
+ * CUR_TILE was 0, so an item taken from the bag before any A press vanished, fruit paid for). */
+static int empty_source_tile(u8* cur) {
+    int px = *(int*) cur >> 8, pz = *(int*) (cur + 4) >> 8;
+    int cx = px >> 4, cz = pz >> 4, acre = px >= 256 ? 16 : 0, best = -1, bd = 999, x, z;
+    if (cx < acre) cx = acre;
+    if (cx > acre + 15) cx = acre + 15;
+    if (cz < 0) cz = 0;
+    if (cz > 15) cz = 15;
+    for (z = 0; z < 16; z++)
+        for (x = acre; x < acre + 16; x++) {
+            int d = (x > cx ? x - cx : cx - x) + (z > cz ? z - cz : cz - z);
+            if (d < bd && tile_item(x, z) == 0 && (x | z)) { bd = d; best = z * 16 + (x & 15); }
+        }
+    return best;
+}
+
 static void give(u8* cur, u16 item) {
-    int type;
+    int type, src = empty_source_tile(cur);
     u16 icon = item_icon(item, &type);
-    if (!icon) return;
+    if (!icon || src < 0) return;
     *(u16*) (cur + CUR_ICON) = icon;
     *(u16*) (cur + CUR_ITEM) = item;
     cur[CUR_TYPE] = (u8) type;
-    cur[CUR_ACRE] = 0;
-    cur[CUR_FROM] = cur[CUR_TILE];
+    cur[CUR_TILE] = (u8) src;
+    cur[CUR_ACRE] = (*(int*) cur >> 8) >= 256;
+    cur[CUR_FROM] = (u8) src;
     ((sound_fn_t) CFG->sound_fn)(SND_GIVE);
     cur[CUR_STATE] = CUR_STATE_PICKED;
     ((void_fn_t) CFG->held_setup_fn)();
