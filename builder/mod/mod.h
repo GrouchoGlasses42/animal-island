@@ -67,6 +67,7 @@ struct inv_cfg {
     u32 ground_right;    /* right-acre ground maps */
     u8 def_left, def_right, def_islander, n_islanders;   /* the island built into the ROM */
     u32 flag_pals;       /* the pattern editor's 16 design palettes (16 colours each) */
+    u32 rain_chance;     /* percent of 6-hour periods with rain (0 = never) */
 };
 
 #define CFG ((const struct inv_cfg*) INV_CFG_ADDR)
@@ -123,6 +124,7 @@ struct mod_vars {
     u8 pending_days;         /* calendar growth: growth steps still to apply (days passed while off) */
     u8 last_day_ok;          /* last_day holds a date (saved: flags bit 1) */
     u8 pad4[2];
+    u32 midnights;           /* midnights the game clock has passed (saved): the date without a cartridge clock */
 };
 #define MOD_VARS_MAGIC 0x41495631  /* 'AIV1' */
 #define VARS ((struct mod_vars*) CFG->vars)

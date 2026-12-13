@@ -17,6 +17,7 @@
 #define COLL_OFF 0x20
 #define HDR (COLL_OFF + 0x40)       /* island data offset within a slot */
 #define TIME_OFF 0x48               /* 'TIME' once the player has set the time, then offset and flags */
+#define MIDNIGHTS_OFF 0x58          /* midnights passed (u32), then "RN" (the value is valid) */
 #define TIME_MAGIC 0x454D4954       /* 'TIME' */
 #define DAY_SECS 86400
 
@@ -108,6 +109,26 @@ void erase_save(void) {
 #define SKIP_TITLE_OFF 0x3FF0       /* unused byte at the end of slot 0 */
 void skip_title_next_boot(void) { SRAM[SKIP_TITLE_OFF] = 0xA5; }
 
+/* Rain: the program reads the island's weather byte (+0x193A) only when it sets up the island view, so the
+ * weather is chosen here, at each load. The day is cut into 6-hour periods, each rainy or not (CFG->rain_chance
+ * percent of them), from the period's number and the island: the same period always has the same weather.
+ * The date: the cartridge clock's day, else the midnights the game clock has passed (saved). */
+static int rain_at(const u8* isl, u32 base, int rtc_secs) {
+    u32 day, h;
+    if (!CFG->rain_chance) return 0;
+    if (rtc_secs >= 0 && (SRAM[base + TIME_OFF + 8] & 1)) {
+        int days;
+        rtc_read(&days);
+        day = (u32) days + (u32) ((rtc_secs + sram_read32(base + TIME_OFF + 4)) / DAY_SECS);
+    } else {
+        day = SRAM[base + MIDNIGHTS_OFF + 4] == 'R' && SRAM[base + MIDNIGHTS_OFF + 5] == 'N'
+              ? sram_read32(base + MIDNIGHTS_OFF) : 0;
+    }
+    h = (day * 4 + isl[0x193E] / 6) * 2654435761u ^ (u32) (isl[0x1E] | isl[0x1F] << 8) * 40503u;
+    h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+    return h % 100 < CFG->rain_chance;
+}
+
 int load_island(u8* dst) {
     int s = newest_slot(), i, skip = SRAM[SKIP_TITLE_OFF] == 0xA5 && s >= 0;
     SRAM[SKIP_TITLE_OFF] = 0;
@@ -129,6 +150,7 @@ int load_island(u8* dst) {
             }
             dst[0x193C] = t % 60; dst[0x193D] = t / 60 % 60; dst[0x193E] = t / 3600;
         }
+        dst[0x193A] = rain_at(dst, base, r);
     } else {
         const u8* src = (const u8*) CFG->rom_island;
         for (i = 0; i < ISLAND_SIZE; i++) dst[i] = src[i];
@@ -157,10 +179,13 @@ static void vars_init(void) {
         v->rtc_synced = v->time_set && (SRAM[base + TIME_OFF + 8] & 1);
         v->last_day_ok = v->time_set && (SRAM[base + TIME_OFF + 8] & 2);
         v->last_day = v->last_day_ok ? sram_read32(base + TIME_OFF + 12) : 0;
+        v->midnights = SRAM[base + MIDNIGHTS_OFF + 4] == 'R' && SRAM[base + MIDNIGHTS_OFF + 5] == 'N'
+                       ? sram_read32(base + MIDNIGHTS_OFF) : 0;
     } else {
         v->seq = 0; v->last_sum = 0; v->day = 0; v->day_frame = 0; v->bells = CFG->start_bells; v->unlocked = 0;
         for (int i = 0; i < COLL_KINDS; i++) v->counts[i] = 0;
         v->time_set = 0; v->time_offset = 0; v->rtc_synced = 0; v->last_day = 0; v->last_day_ok = 0;
+        v->midnights = 0;
     }
     v->rtc_timer = 0;
     v->last_secs = -1;
@@ -209,6 +234,8 @@ void save_now(void) {
     sram_write32(base + TIME_OFF + 4, v->time_offset);
     SRAM[base + TIME_OFF + 8] = (u8) (v->rtc_synced | v->last_day_ok << 1);
     sram_write32(base + TIME_OFF + 12, v->last_day);
+    sram_write32(base + MIDNIGHTS_OFF, v->midnights);
+    SRAM[base + MIDNIGHTS_OFF + 4] = 'R'; SRAM[base + MIDNIGHTS_OFF + 5] = 'N';
     sram_write32(base, SAVE_MAGIC);                         /* commit */
     v->last_sum = sum;
 }
@@ -264,15 +291,13 @@ static void new_day(void) {
 
 /* Calendar growth (day length 0, the GameCube's way): one step each time the game's clock passes midnight, and
  * on boot one per day that passed while the game was off (with a cartridge clock), one per frame. */
-static void calendar_tick(void) {
+static void calendar_tick(int midnight) {
     struct mod_vars* v = VARS;
-    int now = clock_now();
-    if (v->last_secs >= 0 && now + 60 < v->last_secs) {      /* midnight */
+    if (midnight) {
         int today = game_day();
         if (today >= 0) { v->last_day = (u32) today; v->last_day_ok = 1; }
         if (v->pending_days < 7) v->pending_days++;
     }
-    v->last_secs = now;
     if (v->pending_days && v->boot_frames > 120 && NEW_GAME == 0) {
         v->pending_days--;
         v->day++;
@@ -348,7 +373,10 @@ void tick(void) {
     blackout_sound();
     flag_frame();
     follow_rtc();
-    if (!CFG->day_frames) calendar_tick();
+    int now = clock_now(), midnight = v->last_secs >= 0 && now + 60 < v->last_secs;
+    v->last_secs = now;
+    if (midnight) v->midnights++;                             /* (the date for the weather without a clock) */
+    if (!CFG->day_frames) calendar_tick(midnight);
     else if (++v->day_frame >= CFG->day_frames) {
         v->day_frame = 0;
         v->day++;

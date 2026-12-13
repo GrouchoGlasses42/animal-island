@@ -708,7 +708,7 @@ def inventory_code():
 
 
 def build(ldr_mb, prg_mb, island, inventory=(), day_minutes=3, bury=(), golden_price=10000, fruit_price=500,
-          start_bells=1000, setup=None, defaults=(0, 0, 0), nnw=None, fly=None):
+          start_bells=1000, setup=None, defaults=(0, 0, 0), nnw=None, fly=None, rain=20):
     assert len(island) == 0x3980
     ldr = bytearray(lz77_decompress(ldr_mb, 0x168))
     prg = bytearray(lz77_decompress(prg_mb, 0x168))
@@ -818,6 +818,7 @@ def build(ldr_mb, prg_mb, island, inventory=(), day_minutes=3, bury=(), golden_p
     n_isl = struct.unpack_from("<H", setup, 4)[0] if setup else 0
     cfg = inventory_config(prg, inventory, day_minutes, bury, golden_price, fruit_price, start_bells, defaults, n_isl)
     cfg += struct.pack("<I", ROM + OFF_FLAG_PALS)
+    cfg += struct.pack("<I", max(0, min(100, int(rain))))         # rain: percent of 6-hour periods
     # compressed program header stub: 'ldr r0,[pc,#20]; bx r0' -> hook_prg_start (ARM)
     prg_comp = bytearray(prg_mb)
     prg_comp[0x148:0x14C] = struct.pack("<I", 0xE12FFF10)       # bx r0

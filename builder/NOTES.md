@@ -270,6 +270,18 @@ to 0x02018000). Loader: state var 0x0300086E, state0 0x02018D68, real dispatcher
   1440 / 180 s / 180 s / not fast (the default on the page and on the command line since 2026-11-30); the
   other presets: 5 s / 0 / fast.
 
+## Rain
+- The island's weather byte (+0x193A, 0 clear / 1 rain) is only read: when the island view is set up (BG0
+  rain overlay on in DISPCNT, its scroll, rain sound 38 at the view changes). The GameCube sent its current
+  weather with the island, so the original rained for a whole visit or not at all. Setting the byte during play
+  shows nothing until the next set-up, so the mod chooses the weather in load_island (`rain_at`, save.c).
+- Each 6-hour period of a day is rainy or not: a hash of (date * 4 + hour / 6) and the town id, below
+  CFG->rain_chance percent (`--rain`, page "Rain", default 20). The same period always has the same weather,
+  whatever the reloads. The date: the cartridge clock's day (with the saved offset) when the game follows a
+  clock, else the midnights the game clock has passed (mod_vars.midnights, counted in tick in every growth
+  mode, saved at slot +0x58 with "RN" at +0x5C; old saves read 0). Without a clock, a rainy period lasts at most
+  6 hours of play. `--weather` only sets the ROM island's byte, which every load now replaces.
+
 ## Real hardware / real BIOS
 - Restarts (save -> title, setup -> island, flag editor in/out, delete) are RegisterRamReset(0xFF) + SoftReset.
   The Analogue Pocket's GBA core runs the official BIOS (/Assets/gba/common/gba_bios.bin is required), and the

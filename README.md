@@ -53,6 +53,8 @@ The builder makes the ROM from the minigame on your disc. It makes these changes
     the game is off. The game only reads the clock. It does not change the clock.
   - If there is no clock, the time of day goes forward only while you play.
   - Press SELECT to change the time. The bag (B) shows the time at the top left.
+  - Sometimes it rains. The weather can change each 6 hours, but it changes only when you start the game. The rain
+    does not change the game. By default, it rains 20% of the time. You can change this value on the web page.
   - In mGBA, the clock is off for this ROM. To use it, open Tools > Game Overrides and select "Realtime clock".
   - On the Analogue Pocket, the GBA core by mincer-ray (openFPGA) turns on the clock for this ROM. The older GBA
     core by Spiritualized has no clock. With that core, the time goes forward only while you play.
@@ -97,6 +99,7 @@ To see all the options, type `python3 make_rom.py -h`. The options set these val
 - the Bells at the start
 - the time for each tree growth step (`--day-minutes`; 1440 = one step each day of the game clock)
 - the flying objects (`--fly-wait` and `--fly-random`: seconds; `--fly-fast`: 3 times faster, easier to catch)
+- the rain (`--rain`: percent of the time with rain; 0 = never)
 - the items in the bag
 - the grass pattern (`--grass 0|1|2`: triangles, squares, circles)
 - the seed (it sets only the island that the setup screen shows first)

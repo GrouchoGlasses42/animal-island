@@ -3,6 +3,6 @@
 08005000 T inventory_open
 080078fc T load_island
 08007794 T prepare_editor
-08007a3c T save_now
-08007d0c T tick
+08007afc T save_now
+08007de8 T tick
 08006818 T vblank_hook

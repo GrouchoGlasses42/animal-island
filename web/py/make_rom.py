@@ -25,7 +25,7 @@ DEFAULTS = dict(lang="Eng", seed=0, left=None, right=None, islander=None, grass=
                 inventory="rod,axe,net,shovel,golden_rod,golden_axe,golden_net,golden_shovel,apple,cherry,pear,peach,orange,coconut",
                 bury="coconut,apple,orange,peach,pear,cherry", ground_items="", day_minutes=1440, golden_price=10000,
                 fruit_price=500, start_bells=1000, island_name="Island", town_name="Town",
-                fly_wait=180, fly_random=180, fly_fast=False)        # (the original game's growth and flying objects)
+                fly_wait=180, fly_random=180, fly_fast=False, rain=20)        # (the original game's growth and flying objects)
 
 
 def make(disc, **opts):
@@ -49,7 +49,7 @@ def make(disc, **opts):
     bury = [ITEMS[x] for x in o["bury"].split(",") if x]
     rom = build(dd.ldr, dd.prg, isl, inv, o["day_minutes"], bury, o["golden_price"], o["fruit_price"], o["start_bells"],
                 setup=setup_blob(dd), defaults=(left, right, islander), nnw=(dd.nnw_ldr, dd.nnw_prg),
-                fly=dict(wait=o["fly_wait"], random=o["fly_random"], fast=o["fly_fast"]))
+                fly=dict(wait=o["fly_wait"], random=o["fly_random"], fast=o["fly_fast"]), rain=o["rain"])
     return rom, dict(left=left, right=right, islander=islander, islander_name=islander_names(dd)[islander])
 
 
@@ -73,6 +73,8 @@ def main():
                     help="up to this many seconds more, at random (original, default: 180; Fast/Standard/Slow: 0)")
     ap.add_argument("--fly-fast", action=argparse.BooleanOptionalAction, default=DEFAULTS["fly_fast"],
                     help="flying objects cross 3x faster and are easier to catch (default: off, as in the original)")
+    ap.add_argument("--rain", type=int, default=DEFAULTS["rain"],
+                    help="percent of 6-hour periods with rain, chosen when the island loads (default: 20; 0 = never)")
     ap.add_argument("--golden-price", type=int, default=DEFAULTS["golden_price"], help="Bells to unlock each golden tool")
     ap.add_argument("--fruit-price", type=int, default=DEFAULTS["fruit_price"], help="Bells per fruit taken from the inventory")
     ap.add_argument("--start-bells", type=int, default=DEFAULTS["start_bells"], help="Bells in a new game")

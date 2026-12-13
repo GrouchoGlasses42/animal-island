@@ -135,6 +135,7 @@
         <label class="field">Golden tool price <span>For each tool. You pay one time.</span><input type="number" id="golden_price" min="0" max="999999" step="500"></label>
         <label class="field">Fruit price <span>For each fruit that you take from the bag</span><input type="number" id="fruit_price" min="0" max="99999" step="50"></label>
         <label class="field">Tree growth <span>Minutes of play for each of the 7 growth steps. 1440 = one step each day (original).</span><input type="number" id="day_minutes" min="0.5" max="1440" step="0.5"></label>
+        <label class="field">Rain <span>Percent of the time with rain. 0 = never.</span><input type="number" id="rain" min="0" max="100" step="5"></label>
       </div>
       <fieldset>
         <legend>Flying objects</legend>
@@ -212,6 +213,8 @@
           is off. The game only reads the clock. It does not change the clock.</li>
       <li>If there is no clock, the time goes forward only while you play.</li>
       <li>Press <kbd>SELECT</kbd> to change the time. The bag shows the time at the top left.</li>
+      <li>Sometimes it rains. The weather can change each 6 hours, but it changes only when you start the game.
+          The rain does not change the game. You set how frequently it rains in “More settings”.</li>
       <li>In mGBA, the clock is off for this ROM. To use it, open Tools &gt; Game Overrides and select
           “Realtime clock”.</li>
       <li>On the Analogue Pocket, the GBA core by mincer-ray (openFPGA) turns on the clock for this ROM. The older GBA
@@ -229,10 +232,10 @@
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const PRESETS = {
-  relaxed:  { start_bells: 5000, golden_price: 4000,  fruit_price: 200,  day_minutes: 2,    fly_wait: 5,   fly_random: 0,   fly_fast: true },
-  standard: { start_bells: 1000, golden_price: 10000, fruit_price: 500,  day_minutes: 3,    fly_wait: 5,   fly_random: 0,   fly_fast: true },
-  slow:     { start_bells: 500,  golden_price: 30000, fruit_price: 1000, day_minutes: 6,    fly_wait: 5,   fly_random: 0,   fly_fast: true },
-  original: { start_bells: 1000, golden_price: 10000, fruit_price: 500,  day_minutes: 1440, fly_wait: 180, fly_random: 180, fly_fast: false },
+  relaxed:  { start_bells: 5000, golden_price: 4000,  fruit_price: 200,  day_minutes: 2,    fly_wait: 5,   fly_random: 0,   fly_fast: true,  rain: 20 },
+  standard: { start_bells: 1000, golden_price: 10000, fruit_price: 500,  day_minutes: 3,    fly_wait: 5,   fly_random: 0,   fly_fast: true,  rain: 20 },
+  slow:     { start_bells: 500,  golden_price: 30000, fruit_price: 1000, day_minutes: 6,    fly_wait: 5,   fly_random: 0,   fly_fast: true,  rain: 20 },
+  original: { start_bells: 1000, golden_price: 10000, fruit_price: 500,  day_minutes: 1440, fly_wait: 180, fly_random: 180, fly_fast: false, rain: 20 },
 };
 const BAG = [
   ["net", "Net"], ["rod", "Fishing rod"], ["shovel", "Shovel"], ["axe", "Axe"],
@@ -312,6 +315,7 @@ function options() {
     start_bells: num("start_bells"), golden_price: num("golden_price"), fruit_price: num("fruit_price"),
     day_minutes: num("day_minutes"), inventory: ORDER.filter((k) => picked.has(k)).join(","), seed, grass,
     fly_wait: num("fly_wait"), fly_random: num("fly_random"), fly_fast: $("fly_fast").checked,
+    rain: num("rain"),
   };
 }
 function build() {
